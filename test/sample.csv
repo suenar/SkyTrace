@@ -1,0 +1,4 @@
+日期,航班号,航空公司,出发机场,到达机场,出发时间,到达时间,到达日期,飞行时长(分钟),里程数,机型,机身注册号,舱位,座位,客票号,客票状态,记录状态,联盟覆盖,备注,补全来源
+2024-06-01,ST1001,SkyTrace Demo,PEK,HND,15:00,19:00,,,,Airbus A320,,,,,,completed,未知,Synthetic example — not a real flight,
+2024-06-04,ST1002,SkyTrace Demo,HND,SFO,18:00,11:00,,,,Boeing 787,,,,,,completed,未知,Synthetic example — date-line crossing,
+2024-06-10,ST1003,SkyTrace Demo,SFO,PEK,12:00,16:00,,,,Boeing 777,,,,,,completed,未知,Synthetic example — not a real flight,

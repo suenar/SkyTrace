@@ -1,0 +1,443 @@
+[
+  {
+    "id": "air-china",
+    "code": "CA",
+    "name": "Air China",
+    "nameZh": "中国国际航空",
+    "aliases": [
+      "中国国航",
+      "Air China",
+      "中国国际航空股份有限公司"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed.",
+    "nameSource": "https://www.airchina.com.cn/zh-CN/content/about_us/company/"
+  },
+  {
+    "id": "china-eastern-airlines",
+    "code": "MU",
+    "name": "China Eastern Airlines",
+    "nameZh": "中国东方航空",
+    "aliases": [
+      "东方航空",
+      "China Eastern Airlines",
+      "中国东方航空股份有限公司"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed.",
+    "nameSource": "https://www.ceair.com/global/static/AboutChinaEasternAirlines/intoEasternAirlines/InvestorRelations/announcement/ShanghaiExchangeReleased/shExcReleased2024/202409/P020240902329439879305.pdf"
+  },
+  {
+    "id": "shanghai-airlines",
+    "code": "FM",
+    "name": "Shanghai Airlines",
+    "nameZh": "上海航空",
+    "aliases": [
+      "上海航空",
+      "Shanghai Airlines"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "china-southern-airlines",
+    "code": "CZ",
+    "name": "China Southern Airlines",
+    "nameZh": "中国南方航空",
+    "aliases": [
+      "南方航空",
+      "China Southern Airlines",
+      "中国南方航空股份有限公司"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed.",
+    "nameSource": "https://www.csair.cn/sg/zh/about/"
+  },
+  {
+    "id": "xiamenair",
+    "code": "MF",
+    "name": "XiamenAir",
+    "nameZh": "厦门航空",
+    "aliases": [
+      "厦门航空",
+      "XiamenAir"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "shenzhen-airlines",
+    "code": "ZH",
+    "name": "Shenzhen Airlines",
+    "nameZh": "深圳航空",
+    "aliases": [
+      "深圳航空",
+      "Shenzhen Airlines"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "all-nippon-airways",
+    "code": "NH",
+    "name": "All Nippon Airways",
+    "nameZh": "全日本空输",
+    "aliases": [
+      "全日空航空",
+      "All Nippon Airways",
+      "全日本空输株式会社"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed.",
+    "nameSource": "https://cad.www.ana.co.jp/zh/cn/plan-book/customer-service-plan/"
+  },
+  {
+    "id": "japan-airlines",
+    "code": "JL",
+    "name": "Japan Airlines",
+    "nameZh": "日本航空",
+    "aliases": [
+      "日本航空",
+      "Japan Airlines"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "qatar-airways",
+    "code": "QR",
+    "name": "Qatar Airways",
+    "nameZh": "卡塔尔航空",
+    "aliases": [
+      "卡塔尔航空",
+      "Qatar Airways"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "turkish-airlines",
+    "code": "TK",
+    "name": "Turkish Airlines",
+    "nameZh": "土耳其航空",
+    "aliases": [
+      "土耳其航空",
+      "Turkish Airlines"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "egyptair",
+    "code": "MS",
+    "name": "EgyptAir",
+    "nameZh": "埃及航空",
+    "aliases": [
+      "埃及航空",
+      "EgyptAir"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "united-airlines",
+    "code": "UA",
+    "name": "United Airlines",
+    "nameZh": "美国联合航空",
+    "aliases": [
+      "美国联合",
+      "United Airlines",
+      "United Airlines, Inc."
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed.",
+    "nameSource": "https://www.united.com/zh-hans/cn/book-flight/united-reservations"
+  },
+  {
+    "id": "brussels-airlines",
+    "code": "SN",
+    "name": "Brussels Airlines",
+    "nameZh": "布鲁塞尔航空",
+    "aliases": [
+      "布鲁塞尔航空",
+      "Brussels Airlines"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "china-united-airlines",
+    "code": "KN",
+    "name": "China United Airlines",
+    "nameZh": "中国联合航空",
+    "aliases": [
+      "中国联合航空",
+      "China United Airlines"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "peach-aviation",
+    "code": "MM",
+    "name": "Peach Aviation",
+    "nameZh": "乐桃航空",
+    "aliases": [
+      "乐桃航空",
+      "Peach Aviation"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "china-express-airlines",
+    "code": "G5",
+    "name": "China Express Airlines",
+    "nameZh": "华夏航空",
+    "aliases": [
+      "华夏航空",
+      "China Express Airlines"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "sichuan-airlines",
+    "code": "3U",
+    "name": "Sichuan Airlines",
+    "nameZh": "四川航空",
+    "aliases": [
+      "四川航空",
+      "Sichuan Airlines"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "grand-china-air",
+    "code": "CN",
+    "name": "Grand China Air",
+    "nameZh": "大新华航空",
+    "aliases": [
+      "大新华航空",
+      "Grand China Air"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "tianjin-airlines",
+    "code": "GS",
+    "name": "Tianjin Airlines",
+    "nameZh": "天津航空",
+    "aliases": [
+      "天津航空",
+      "Tianjin Airlines"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "pegasus-airlines",
+    "code": "PC",
+    "name": "Pegasus Airlines",
+    "nameZh": "天马航空",
+    "aliases": [
+      "天马航空",
+      "Pegasus Airlines"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "shandong-airlines",
+    "code": "SC",
+    "name": "Shandong Airlines",
+    "nameZh": "山东航空",
+    "aliases": [
+      "山东航空",
+      "Shandong Airlines"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "air-cairo",
+    "code": "SM",
+    "name": "Air Cairo",
+    "nameZh": "开罗航空",
+    "aliases": [
+      "开罗航空",
+      "Air Cairo"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "jetstar-japan",
+    "code": "GK",
+    "name": "Jetstar Japan",
+    "nameZh": "捷星日本航空",
+    "aliases": [
+      "捷星日本航空",
+      "Jetstar Japan"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "starflyer",
+    "code": "7G",
+    "name": "StarFlyer",
+    "nameZh": "星悦航空",
+    "aliases": [
+      "星悦航空",
+      "StarFlyer"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "spring-airlines",
+    "code": "9C",
+    "name": "Spring Airlines",
+    "nameZh": "春秋航空",
+    "aliases": [
+      "春秋航空",
+      "Spring Airlines"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "spring-japan",
+    "code": "IJ",
+    "name": "Spring Japan",
+    "nameZh": "春秋航空日本",
+    "aliases": [
+      "春秋航空日本",
+      "Spring Japan"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "eurowings",
+    "code": "EW",
+    "name": "Eurowings",
+    "nameZh": "欧洲之翼",
+    "aliases": [
+      "欧洲之翼",
+      "Eurowings"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "hebei-airlines",
+    "code": "NS",
+    "name": "Hebei Airlines",
+    "nameZh": "河北航空",
+    "aliases": [
+      "河北航空",
+      "Hebei Airlines"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "hainan-airlines",
+    "code": "HU",
+    "name": "Hainan Airlines",
+    "nameZh": "海南航空",
+    "aliases": [
+      "海南航空",
+      "Hainan Airlines"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "solaseed-air",
+    "code": "6J",
+    "name": "Solaseed Air",
+    "nameZh": "空之子航空",
+    "aliases": [
+      "空之子航空",
+      "Solaseed Air"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "qingdao-airlines",
+    "code": "QW",
+    "name": "Qingdao Airlines",
+    "nameZh": "青岛航空",
+    "aliases": [
+      "青岛航空",
+      "Qingdao Airlines"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  },
+  {
+    "id": "beijing-capital-airlines",
+    "code": "JD",
+    "name": "Beijing Capital Airlines",
+    "nameZh": "北京首都航空",
+    "aliases": [
+      "首都航空",
+      "Beijing Capital Airlines",
+      "北京首都航空有限公司"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed.",
+    "nameSource": "https://www.jdair.net/fecms.pub.bucket.jd/JD202508.pdf"
+  },
+  {
+    "id": "hong-kong-airlines",
+    "code": "HX",
+    "name": "Hong Kong Airlines",
+    "nameZh": "香港航空",
+    "aliases": [
+      "香港航空",
+      "Hong Kong Airlines"
+    ],
+    "validFrom": "2015-01-01",
+    "validTo": "",
+    "remark": "Curated coverage starts in 2015; ongoing assignment as of 2026-10-17. Add an end date when a reassignment is confirmed."
+  }
+]

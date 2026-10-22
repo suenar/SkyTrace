@@ -1,0 +1,6 @@
+[
+  {"code":"TAO","versionId":"TAO-liuting","siteId":"TAO-liuting","from":"1900-01-01","to":"2021-08-12","name":"Qingdao Liuting International Airport","nameZh":"青岛流亭","lat":36.266108,"lng":120.374436,"remark":"2021-08-12 转场至胶东，IATA TAO 保留；本版本使用流亭坐标。","source":"https://www.qingdao.gov.cn/zwgk/xxgk/jtys/ywfl/ysgl/202107/t20210712_3171203.shtml"},
+  {"code":"TAO","versionId":"TAO-jiaodong","siteId":"TAO-jiaodong","from":"2021-08-12","to":"2101-01-01","nameZh":"青岛胶东","remark":"2021-08-12 起使用胶东机场位置；与旧流亭分开聚合。","source":"https://www.caac.gov.cn/XWZX/HYDT/202108/t20210813_208858.html"},
+  {"code":"URC","versionId":"URC-diwopu","siteId":"URC","from":"1900-01-01","to":"2025-07-10","name":"Urumqi Diwopu International Airport","nameZh":"乌鲁木齐地窝堡","remark":"同址更名，地点 ID 不变；名称分界采用 2025-07-10 塔台正式更名投运日期，审批发生于 2025-03。","source":"https://www.ccaonline.cn/zhuanqu/新疆空管局/kgjdt/1090256.html"},
+  {"code":"URC","versionId":"URC-tianshan","siteId":"URC","from":"2025-07-10","to":"2101-01-01","name":"Urumqi Tianshan International Airport","nameZh":"乌鲁木齐天山","remark":"原乌鲁木齐地窝堡国际机场；同址更名，不拆分为两个地点。","source":"https://www.xinjiang.gov.cn/xinjiang/dzdt/202503/5de7cdd487264add8957044b74632d28.shtml"}
+]

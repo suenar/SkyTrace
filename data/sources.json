@@ -1,0 +1,39 @@
+[
+  {
+    "name": "satellite",
+    "url": "https://svs.gsfc.nasa.gov/vis/a000000/a002900/a002915/bluemarble-2048.png",
+    "sha256": "ae6214b078ed0864c96f74bcb10ae3021f6eb116f8059797efe0fa9ea8b89d35",
+    "sourcePage": "https://svs.gsfc.nasa.gov/2915/",
+    "terms": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+    "credit": "NASA/Goddard Space Flight Center Scientific Visualization Studio; Reto Stockli (NASA/GSFC) and NASA Earth Observatory",
+    "retrieved": "2026-10-19T15:42:26.389233+00:00"
+  },
+  {
+    "name": "airports",
+    "url": "https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv",
+    "retrieved": "2026-10-17T05:24:02.138Z",
+    "sha256": "0499dbd88de2fc735ac5c09f59796ccc3af544e17ffda807f793c0c6fe6c3d75"
+  },
+  {
+    "name": "countries",
+    "url": "https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_0_countries.zip",
+    "retrieved": "2026-10-20T14:56:55.236Z",
+    "sha256": "ce1ac7036499a0edd641fbc093cd209a98f96a49d2eca8480aaacad35138a7f6"
+  },
+  {
+    "name": "provincesFull",
+    "url": "https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_1_states_provinces_lines.zip",
+    "retrieved": "2026-10-20T14:56:55.632Z",
+    "sha256": "86acd56ce6c0e47f5fa79725591533b5766f26d6ed1437b086f2b8d4028fe456"
+  },
+  {
+    "name": "onlineSatellite",
+    "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg",
+    "sourcePage": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/BlueMarble_NextGeneration.json",
+    "terms": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+    "credit": "NASA Earth Observatory / MODIS; NASA GIBS",
+    "imageryDate": "2004-08",
+    "bundled": false,
+    "reviewed": "2026-10-20"
+  }
+]
