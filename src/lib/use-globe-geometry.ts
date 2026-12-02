@@ -8,7 +8,7 @@ import {
   loadGlobeMesh,
   type GlobeMeshAsset,
 } from './globe-geometry';
-import { mapThemes } from './map-appearance';
+import type { MapPalette } from './map-appearance';
 
 const continents = [
   'Asia',
@@ -46,7 +46,7 @@ export function useGlobeGeometry(
   enabled: boolean,
   boundary: string,
   satellite: boolean,
-  theme: typeof mapThemes.dark,
+  theme: MapPalette,
 ) {
   const [manifest, setManifest] = useState<GlobeAssetManifest>();
   const [error, setError] = useState('');

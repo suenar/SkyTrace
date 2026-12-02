@@ -30,3 +30,5 @@ IMG_*.jpg
 coverage/
 artifacts/
 *.log
+.skytrace-run/
+__pycache__/

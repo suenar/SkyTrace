@@ -46,7 +46,9 @@ export class Store {
   constructor(path: string) {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
     this.db = new DatabaseSync(path);
-    this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;
+    // Sync each committed WAL transaction so a successful save does not depend on shutdown.
+    this.db
+      .exec(`PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;
       CREATE TABLE IF NOT EXISTS airports (code TEXT PRIMARY KEY, data TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS airport_aliases (alias TEXT PRIMARY KEY, code TEXT NOT NULL REFERENCES airports(code));
       CREATE TABLE IF NOT EXISTS flights (

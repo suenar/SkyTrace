@@ -1,16 +1,14 @@
 import { useSyncExternalStore } from 'react';
+import { readPreference, savePreference } from './lib/environment';
 import translations from './locales/en.json';
 import errorTranslations from './locales/errors.en.json';
 export type Locale = 'zh-CN' | 'en';
-let locale: Locale =
-  typeof localStorage !== 'undefined' && localStorage.getItem('skytrace.locale') === 'en'
-    ? 'en'
-    : 'zh-CN';
+let locale: Locale = readPreference('skytrace.locale') === 'en' ? 'en' : 'zh-CN';
 const listeners = new Set<() => void>();
 export const getLocale = () => locale;
 export function setLocale(next: Locale) {
   locale = next;
-  localStorage.setItem('skytrace.locale', next);
+  savePreference('skytrace.locale', next);
   document.documentElement.lang = next;
   document.title = next === 'en' ? 'SkyTrace · Flight atlas' : 'SkyTrace · 飞行版图';
   listeners.forEach((fn) => fn());

@@ -4,11 +4,15 @@
 
 ## Start and choose a language
 
-Run `pnpm dev` in the project, then open http://127.0.0.1:3000. Use **Language / 语言** at the top right. Your language choice is remembered in this browser; changing it keeps your current filters. On the original development machine you may run `./scripts/run-local.sh` instead.
+After installing dependencies, run `python3 start.py --database ./data/my-flights.sqlite` in the project and open http://127.0.0.1:3000. Run `python3 stop.py` when you finish. To switch profiles, stop the service and start it with another database path. An existing file is loaded. A new path creates an empty journal. The database path defaults to `data/skytrace.sqlite` unless you set `SKYTRACE_DB`.
 
-The sun/moon button at the top right switches the entire app between day/night themes and remembers your choice. Map themes remain independent. **User guide** in the sidebar opens this manual with chapter navigation. Context links in forms open the relevant chapter in a new tab, keeping your draft intact.
+On the original development Mac, the launcher can use the existing Codex Node runtime even if the terminal has no `node` on PATH. See the [README](../README.md) for fresh installations.
 
-The static demo is labelled as fictional data and supports browsing maps, statistics and records only. It has no personal database or API configuration, and no add/edit/import/export actions. Run the full local application for these features.
+Use **Language / 语言** at the top right. Your browser remembers your language choice, and changing it keeps your current filters.
+
+Use the sun/moon button at the top right for day or night mode. Use the adjacent **Theme color** button to choose Pine, Ocean, Plum or Amber for text, frames, backgrounds and maps. The browser saves both preferences. **User guide** in the sidebar opens this manual with chapter navigation. Context links in forms open the relevant chapter in a new tab, keeping your draft intact.
+
+Double-click the generated `dist-demo/SkyTrace-demo.html` to browse fictional journeys, maps, statistics and records offline. Use the full local application for importing, editing, exporting and configuring APIs.
 
 Your records are in the local SQLite database. The application has no user accounts or remote synchronization. Keep the server bound to localhost.
 
@@ -41,13 +45,14 @@ Enter an airline's two-character code or supported company name. The interface u
 
 ## Maps and filters
 
-All three pages share the same filters. Completed flights are shown by default; change status to see planned or cancelled flights. Destination country / continent filters refer to the arrival airport.
+The atlas, Journey, Statistics and Flight journal share filters. Completed flights are shown by default. Change status to see planned or cancelled flights. Destination country / continent filters refer to the arrival airport.
 
 | View / control | Operation |
 |---|---|
 | 3D globe | Drag to rotate; scroll to zoom. Plain and static satellite basemaps. |
 | World map | Drag in any direction; scroll to zoom around the pointer. Longitude wraps across the date line. |
 | Airport network | Click a curved connection to inspect its flights. |
+| Airport dots | Zoom with the wheel or +/−. Land dots keep the same on-screen size and spacing as the view adds or removes points. Drag after zooming in, use Reset to fit the world, or select an airport to see its routes and flights. |
 | Layers | Country, state/province, continent or land-only boundaries; repeated-route display mode. |
 | Reset | Restore the default viewpoint. |
 | Fullscreen map | Expand the map within the window; use the inward-arrow **Exit fullscreen** button or Escape to return. |
@@ -56,7 +61,7 @@ Both geographic views use the same wheel/trackpad gain and bounded zoom range (0
 
 Click blank map space or **Clear selection** to clear selected routes. **⌘ + click** on macOS or **Ctrl + click** on Windows/Linux adds/removes a route; a plain click selects one. The sidebar shows flights for all selected routes. Keyboard users can focus a 2D/network route and press Enter/Space, with the same modifiers. Dragging does not clear selection.
 
-Under **Layers → Map theme**, select Dark or Light. Change the color swatches for destination continents and use **Reset colors for this theme** to restore defaults. Each theme keeps its own colors in this browser; the legend updates immediately.
+Under **Layers → Map theme**, choose **Match day/night mode**, **Dark** or **Light** for the map’s brightness. The app’s theme color applies in all three settings. Change the route color swatches for destination continents and use **Reset colors for this theme** to restore defaults. The browser stores separate route colors for light and dark maps. Satellite imagery uses the source’s original colors.
 
 Route **color means destination continent**, as shown in the legend. A→B and B→A are different routes. Hover to inspect direction, click for associated flights. Curves are schematic, continuous airport connections. Routes behind the globe or beyond the viewport are naturally hidden.
 
@@ -71,6 +76,8 @@ The flat map renders land, boundaries and routes in one GPU scene, keeping them 
 Country/state borders use full Natural Earth 1:10-million geometry without the earlier extra simplification. The scale does not mean ten-metre accuracy. Surface alignment reduces parallax, but source generalization, coastlines and imagery dates can still differ. This is not survey or precise legal-boundary data.
 
 ## Statistics and editing
+
+Open **Journey** for a month-by-month timeline and totals for your selected flights. Expand a flight to view its saved aircraft details and local times. Choose a popular route to open it on the atlas. Aircraft counts use the recorded type. Flights with missing aircraft types still count toward the flight total.
 
 Statistics show flight count, distance, known flight duration, physical airport sites, countries/regions and continents. Category percentages use the number of filtered flights; country and continent categories use destinations, while footprint totals use both endpoints. Unknown values remain in the denominator. Click a year to filter it.
 
@@ -101,7 +108,7 @@ The panel’s **Queries and privacy** link opens this chapter. OpenSky receives 
 
 **Export** on the journal downloads the current filtered rows as CSV, XLS or XLSX. Reset filters and select all statuses for a complete tabular export. Derived distance/duration remain blank in exports so that reimporting does not turn estimates into source facts. Manual/API fields and provenance are exported.
 
-For a full backup, stop the app and copy `data/skytrace.sqlite`; this also preserves aliases and historical snapshots. An ordinary spreadsheet export is not a complete backup of the catalogue. For a running server, use a consistent SQLite backup method that handles WAL. Do not publish your database, `.env` or personal exports to GitHub. To share the application, use the static demo with fictional records. Uploading source code is not a backup of your flights.
+Changes are committed to SQLite as soon as an edit, deletion or import succeeds. For a full backup, run `python3 stop.py` and copy the database file you selected at startup. The file also contains aliases and historical snapshots. For a backup while running, use SQLite’s online backup tooling. Keep your database, `.env` and personal exports private. Share the static demo with fictional records.
 
 Historical corrections are maintained in `data/airport-history.json` and `data/airline-history.json`. Refreshing public data does not automatically overwrite existing airport rows or flight snapshots. Review changes and explicitly edit affected flights; see the developer README and data-source notes before broad migrations.
 

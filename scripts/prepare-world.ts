@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { ShapeUtils, Vector2 } from 'three';
 import type { FeatureCollection, Polygon, MultiPolygon } from 'geojson';
 import type { GlobeMeshPart } from '../shared/globe-assets';
+import { prepareAirportLand } from './prepare-airport-land';
 
 const radians = Math.PI / 180;
 const hash = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
@@ -113,6 +114,7 @@ export async function prepareWorld() {
       province,
     }),
   );
+  await prepareAirportLand(countries, countryBytes);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)

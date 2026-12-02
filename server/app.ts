@@ -1,4 +1,5 @@
 import { airlineGroupKey } from './airline-history';
+import { timingSafeEqual } from 'node:crypto';
 import express, { type ErrorRequestHandler } from 'express';
 import multer from 'multer';
 import { z } from 'zod';
@@ -15,6 +16,7 @@ import { IntegrationSettings } from './integration-settings';
 export function createApp(
   store: Store,
   integrations = new FlightEnrichment(new IntegrationSettings()),
+  service?: { token: string; database: string; stop: () => void },
 ) {
   const app = express();
   app.disable('x-powered-by');
@@ -50,6 +52,22 @@ export function createApp(
     limits: { fileSize: 10 * 1024 * 1024, files: 1 },
   });
   app.get('/api/health', (_req, res) => res.json({ ok: true, version: '0.3.0' }));
+  if (service) {
+    const bearer = Buffer.from(`Bearer ${service.token}`);
+    app.use('/api/local-service', (req, res, next) => {
+      const auth = Buffer.from(req.get('authorization') || '');
+      if (auth.length !== bearer.length || !timingSafeEqual(auth, bearer)) {
+        res.sendStatus(403);
+        return;
+      }
+      next();
+    });
+    app.get('/api/local-service', (_req, res) => res.json({ database: service.database }));
+    app.post('/api/local-service', (_req, res) => {
+      res.once('finish', service.stop);
+      res.status(202).end();
+    });
+  }
   app.get('/api/enrichment/status', (_req, res) =>
     res.json(enrichmentStatus(integrations.settings.values())),
   );

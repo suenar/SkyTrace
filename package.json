@@ -19,7 +19,7 @@
     "import": "node --import tsx scripts/import.ts",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"server/**/*.ts\" \"shared/*.ts\" \"scripts/*.ts\" \"tests/*.ts\" package.json tsconfig.json vite.config.ts index.html",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"server/**/*.ts\" \"shared/*.ts\" \"scripts/*.ts\" \"tests/*.ts\" package.json tsconfig.json vite.config.ts index.html",
-    "build:demo": "tsc --noEmit && vite build --mode demo",
+    "build:demo": "tsc --noEmit && vite build --mode demo && node --import tsx scripts/package-demo.ts",
     "preview:demo": "vite preview --mode demo --host 127.0.0.1"
   },
   "dependencies": {

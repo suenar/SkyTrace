@@ -1,5 +1,8 @@
-export type MapTheme = 'dark' | 'light';
-export const routePalettes: Record<MapTheme, Record<string, string>> = {
+import { appThemes, type ThemeColor, type ThemeMode } from './app-theme';
+import { readPreference, savePreference } from './environment';
+
+type MapTheme = ThemeMode | 'app';
+export const routePalettes: Record<ThemeMode, Record<string, string>> = {
   dark: {
     AS: '#72d8bd',
     EU: '#f4bf78',
@@ -19,28 +22,49 @@ export const routePalettes: Record<MapTheme, Record<string, string>> = {
     AN: '#536979',
   },
 };
-export const mapThemes = {
-  dark: {
-    ocean: '#0b2330',
-    land: '#19323e',
-    border: '#496773',
-    grid: '#26404c',
-    dot: '#b3e5c7',
-    text: '#d1e4e5',
-    dim: '#365665',
-    continents: ['#163e43', '#253f53', '#3c433b', '#303f50', '#284e46', '#3d3d52', '#354958'],
-  },
-  light: {
-    ocean: '#e5eff3',
-    land: '#f8faf7',
-    border: '#b7c9cc',
-    grid: '#cfdee3',
-    dot: '#125e58',
-    text: '#244c55',
-    dim: '#bdcbd0',
-    continents: ['#d4e9de', '#dde5f2', '#f0e6d5', '#d9e7f0', '#dcebd5', '#e8dff1', '#eef2f3'],
-  },
+const continentFills = {
+  dark: ['#163e43', '#253f53', '#3c433b', '#303f50', '#284e46', '#3d3d52', '#354958'],
+  light: ['#d4e9de', '#dde5f2', '#f0e6d5', '#d9e7f0', '#dcebd5', '#e8dff1', '#eef2f3'],
 };
+
+function blend(base: string, color: string, amount: number) {
+  const a = Number.parseInt(base.slice(1), 16);
+  const b = Number.parseInt(color.slice(1), 16);
+  const channels = [16, 8, 0].map((shift) => {
+    const start = (a >> shift) & 255;
+    const end = (b >> shift) & 255;
+    return Math.round(start + (end - start) * amount)
+      .toString(16)
+      .padStart(2, '0');
+  });
+  return `#${channels.join('')}`;
+}
+
+export function getMapPalette(color: ThemeColor, mode: ThemeMode) {
+  const app = appThemes[color][mode];
+  const dark = mode === 'dark';
+  // Use resolved hex colors so the WebGL materials and map controls share a palette.
+  const background = blend(app.page, app.accent, dark ? 0.06 : 0.1);
+  const ocean = dark ? blend(background, app.surface, 0.56) : blend(background, app.accent, 0.08);
+  const land = dark ? blend(app.surface, app.accent, 0.1) : app.paper;
+  return {
+    background,
+    ocean,
+    land,
+    border: blend(land, app.muted, dark ? 0.44 : 0.4),
+    grid: blend(background, app.muted, 0.18),
+    dot: app.accent,
+    text: app.ink,
+    muted: app.muted,
+    panel: app.paper,
+    frame: app.border,
+    atmosphere: blend(ocean, app.accent, dark ? 0.68 : 0.58),
+    footprint: blend(background, app.muted, dark ? 0.62 : 0.56),
+    dim: blend(ocean, app.muted, 0.3),
+    continents: continentFills[mode].map((fill) => blend(land, fill, 0.55)),
+  };
+}
+export type MapPalette = ReturnType<typeof getMapPalette>;
 export const continentNames: Record<string, string> = {
   AS: '亚洲',
   EU: '欧洲',
@@ -53,13 +77,13 @@ export const continentNames: Record<string, string> = {
 const preferenceKey = 'skytrace-map-appearance';
 export interface MapAppearance {
   theme: MapTheme;
-  colors: Record<MapTheme, Record<string, string>>;
+  colors: Record<ThemeMode, Record<string, string>>;
 }
 export function readMapAppearance(): MapAppearance {
-  const result: MapAppearance = { theme: 'dark', colors: { dark: {}, light: {} } };
+  const result: MapAppearance = { theme: 'app', colors: { dark: {}, light: {} } };
   try {
-    const stored = JSON.parse(localStorage.getItem(preferenceKey) || '{}');
-    if (stored.theme === 'light') result.theme = 'light';
+    const stored = JSON.parse(readPreference(preferenceKey) || '{}');
+    if (stored.theme === 'light' || stored.theme === 'dark') result.theme = stored.theme;
     for (const theme of ['dark', 'light'] as const)
       for (const code of Object.keys(continentNames)) {
         const color = stored.colors?.[theme]?.[code];
@@ -72,9 +96,5 @@ export function readMapAppearance(): MapAppearance {
   return result;
 }
 export function saveMapAppearance(value: MapAppearance) {
-  try {
-    localStorage.setItem(preferenceKey, JSON.stringify(value));
-  } catch {
-    /* Preferences remain usable for this session. */
-  }
+  savePreference(preferenceKey, JSON.stringify(value));
 }

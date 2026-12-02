@@ -1,4 +1,4 @@
-import { assetUrl } from './environment';
+import { fetchAsset, fetchGzipAsset } from './environment';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -71,7 +71,7 @@ export function createGlobeBorder(asset: GlobeMeshAsset) {
 let manifestPromise: Promise<GlobeAssetManifest> | undefined;
 const meshPromises = new Map<string, Promise<GlobeMeshAsset>>();
 export function loadGlobeManifest() {
-  return (manifestPromise ??= fetch(assetUrl('geo/globe-manifest.json'))
+  return (manifestPromise ??= fetchAsset('geo/globe-manifest.json')
     .then(async (r) => {
       if (!r.ok) throw new Error('地图基础数据加载失败');
       const manifest = (await r.json()) as GlobeAssetManifest;
@@ -88,13 +88,8 @@ export function loadGlobeMesh(part: GlobeMeshPart) {
   const key = `${part.file}?v=${part.sha256}`;
   let pending = meshPromises.get(key);
   if (!pending) {
-    pending = fetch(assetUrl(`geo/${key}`))
-      .then(async (r) => {
-        if (!r.ok || !r.body) throw new Error('地图基础数据加载失败');
-        // Vite serves .gz with Content-Encoding; plain static hosts may leave it compressed.
-        const buffer = r.headers.get('Content-Encoding')?.includes('gzip')
-          ? await r.arrayBuffer()
-          : await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    pending = fetchGzipAsset(`geo/${key}`)
+      .then((buffer) => {
         meshArrays(buffer, part);
         return { part, buffer };
       })

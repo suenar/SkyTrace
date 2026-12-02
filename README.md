@@ -6,34 +6,23 @@ A local, single-user flight journal with SQLite storage, a bilingual React inter
 
 ## Static demo
 
-[Preview and publish the demo](docs/DEMO.md) · **108 fictional flights; no personal records or backend required.**
+[Preview and publish the demo](docs/DEMO.md) · **108 fictional flights.**
 
 [![Synthetic demo preview](docs/demo-preview.svg)](docs/DEMO.md)
 
-```sh
-pnpm build:demo
-pnpm preview:demo
-```
-
-Open http://127.0.0.1:4173. The showcase supports all three map modes, filters, statistics, read-only records, bilingual web help and day/night themes. After uploading this repository, the manually triggered **Publish static demo** workflow can publish `dist-demo/` to GitHub Pages. Add its resulting live URL here; no site has been deployed yet.
+Double-click the generated `dist-demo/SkyTrace-demo.html` to open it in your browser. Share that single file for offline browsing of Journey, maps, statistics and read-only records. To regenerate it, run `pnpm build:demo`. On GitHub, a successful **Verify** workflow run provides the `SkyTrace-demo` download. The manual **Publish static demo** workflow publishes the website to GitHub Pages.
 
 ## Run locally
 
-Requires Node.js **24+** and pnpm **11**. No cloud account or map API key is required.
+Requires Python **3** and Node.js **24+**. The launcher can find the existing Codex Node runtime on the original development Mac even when the terminal has no `node` on PATH. On a fresh checkout, use pnpm **11** to install dependencies once with `pnpm install --frozen-lockfile`.
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm dev
+python3 start.py --database ./data/my-flights.sqlite
 ```
 
-Open **http://127.0.0.1:3000**. The server binds to loopback only. The database is created at `data/skytrace.sqlite`. Use the language selector for English or Chinese.
+Open **http://127.0.0.1:3000** after starting. Run `python3 stop.py` when you finish. The launcher builds the frontend if it is missing and runs the service in the background on loopback. Pass `--port` to choose another port. Omit `--database` to use `SKYTRACE_DB` (see `.env.example`) or the default `data/skytrace.sqlite`. SQLite commits each successful change immediately. After stopping, copy the selected SQLite file to back it up or use it with another checkout.
 
-```sh
-pnpm build
-pnpm start
-```
-
-The production server still needs the project files and installed dependencies; `dist/` alone is not the backend. Optional settings are documented in `.env.example`. Copy it to `.env` when needed. On the original development machine, `./scripts/run-local.sh` also locates its bundled Node runtime.
+Use `pnpm dev` for foreground development and `pnpm build` to refresh the production frontend after source changes. `pnpm start` runs a production server in the foreground.
 
 ## Features
 
@@ -42,7 +31,9 @@ The production server still needs the project files and installed dependencies; 
 - IATA / ICAO / multilingual airport aliases, historical airport snapshots, and separate physical sites for relocations.
 - Historical airline identities: two-character IATA assignments have date intervals; company IDs remain distinct when a code is reused. Unknown or ambiguous assignments stay unresolved.
 - Shared date, airline identity, alliance, aircraft, airport, destination country / continent, status and text filters.
+- **Journey** combines a monthly flight timeline, flight time and distance totals, popular routes that open on the atlas, and aircraft types from your records.
 - Statistics and percentages; 3D plain / satellite globe, pannable 2D map and airport network. Continuous curves, pixel-based line widths, frequency weighting or individual flights, zoom-aware labels, country names and a color legend.
+- **Airport dots** shows the airports in the current filters on a dotted world map. Zoom with the scroll wheel or the +/− buttons. The map adds land dots as needed while keeping their on-screen size and spacing steady. Drag to pan or select an airport to list its routes.
 - Matched 2D / 3D wheel zoom gain, bounded magnification, polar pan limits, blank-space deselection and Cmd/Ctrl route multi-selection. Dark/light map themes with saved category colors.
 - Official airline display names with backward-compatible import aliases.
 - Optional AeroDataBox enrichment during import. It requires your own RapidAPI subscription/key and only fills empty fields after exact matching. Historic availability is plan-dependent. See the [free API and aircraft-history review](docs/FLIGHT_DATA_APIS.md).
@@ -61,7 +52,7 @@ Local settings live in Git-ignored `data/private/api-settings.json` (mode 0600),
 
 ## Interface and web guide
 
-The top-right sun/moon button changes the entire application theme and remembers your choice. Map themes/colors remain independent. Form inputs, native dates/selects and action buttons share consistent sizing. General explanations live in **User guide**, with chapter navigation and direct links from the editor/API panel. Both web languages render the corresponding repository manual.
+Use the top-right sun/moon button for day or night mode and the adjacent palette button to recolor text, the page, cards, forms and maps. Both preferences are saved in the browser. Under **Layers → Map theme**, choose whether the map follows day/night mode or uses a fixed light or dark appearance. Route colors by destination continent can also be customized there. **User guide** renders the manual in your selected language.
 
 ## Development
 
@@ -104,7 +95,7 @@ Alliance history is also curated, with an explicit per-flight override. Local us
 
 ## Privacy and licensing
 
-Do not commit personal exports, ticket numbers, runtime databases, `.env` or screenshots containing itineraries. Common private-file paths are ignored; review staged files and commit history before publishing. Full backups require a stopped server or a consistent SQLite backup, not copying a live database without its WAL.
+Do not commit personal exports, ticket numbers, runtime databases, `.env` or screenshots containing itineraries. Common private-file paths are ignored; review staged files and commit history before publishing. Stop the service before copying the selected SQLite file, or use SQLite’s online backup tooling while it is running.
 
 For the initial GitHub upload, use the prepared `github-public` branch and the [publication instructions](docs/PUBLISHING.md). Its independent root commit excludes local development history and personal author metadata. The static showcase uses fictional records; never replace them with a personal database export.
 

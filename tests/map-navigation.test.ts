@@ -11,6 +11,14 @@ import {
   selectRouteKeys,
 } from '../src/lib/map-navigation';
 import { routeCurve, routeAltitude, SURFACE_ALTITUDE } from '../src/lib/map-geometry';
+import {
+  airportMapScale,
+  clampAirportMapView,
+  initialAirportMapView,
+  maxAirportMapZoom,
+  zoomAirportMap,
+} from '../src/lib/airport-map-camera';
+import { airportMapHeight, airportMapWidth } from '../shared/airport-map';
 
 describe('map navigation invariants', () => {
   it('normalizes wheel units and compounds trackpad deltas equally for both views', () => {
@@ -80,5 +88,24 @@ describe('map navigation invariants', () => {
     expect(keys).toEqual(['A', 'B']);
     expect(selectRouteKeys(keys, 'A', true)).toEqual(['B']);
     expect(selectRouteKeys(keys, 'B', false)).toEqual(['B']);
+  });
+  it('anchors Airport dots zoom and resets pan when the world fits the viewport', () => {
+    const size = { width: 1180, height: 600 };
+    const before = { zoom: 4, x: 20, y: -30 };
+    const anchor = { x: 135, y: -62 };
+    const after = zoomAirportMap(before, 6, anchor.x, anchor.y, size);
+    expect((anchor.x - after.x) / after.zoom).toBeCloseTo((anchor.x - before.x) / before.zoom);
+    expect((anchor.y - after.y) / after.zoom).toBeCloseTo((anchor.y - before.y) / before.zoom);
+    expect(zoomAirportMap(after, 0.1, anchor.x, anchor.y, size)).toEqual(initialAirportMapView);
+    expect(zoomAirportMap(after, 1000, anchor.x, anchor.y, size).zoom).toBe(maxAirportMapZoom);
+  });
+  it('keeps the Airport dots viewport within the projected world when dragged at close range', () => {
+    const size = { width: 390, height: 285 };
+    const zoom = 8;
+    const view = clampAirportMapView({ zoom, x: 1e6, y: -1e6 }, size);
+    const scale = airportMapScale(size) * zoom;
+    expect(view.x).toBeCloseTo((airportMapWidth * scale - size.width) / 2);
+    expect(view.y).toBeCloseTo(-(airportMapHeight * scale - size.height) / 2);
+    expect(clampAirportMapView(view, { width: 0, height: 0 })).toEqual({ zoom, x: 0, y: 0 });
   });
 });

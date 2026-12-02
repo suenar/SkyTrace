@@ -1,7 +1,15 @@
 import { useNavigationProfile } from '../lib/use-navigation-profile';
 import FlatMapBase from './FlatMapBase';
+import AirportDotMap, { loadAirportLand } from './AirportDotMap';
+import {
+  airportMapScale,
+  clampAirportMapView,
+  initialAirportMapView,
+  maxAirportMapZoom,
+  zoomAirportMap,
+} from '../lib/airport-map-camera';
 import { worldPath, worldGraticule } from '../lib/world-projection';
-import { assetUrl } from '../lib/environment';
+import { offlineGlobeImageUrl } from '../lib/environment';
 import { t, getLocale } from '../i18n';
 import {
   Component,
@@ -13,6 +21,7 @@ import {
   useRef,
   useState,
   type ComponentType,
+  type CSSProperties,
   type Ref,
   type ReactNode,
 } from 'react';
@@ -21,6 +30,7 @@ import type { GlobeMethods, GlobeProps } from 'react-globe.gl';
 import { MeshBasicMaterial, type PerspectiveCamera } from 'three';
 import {
   Globe2,
+  Grid3X3,
   Map as MapIcon,
   Network,
   Minus,
@@ -55,12 +65,13 @@ import {
 } from '../lib/map-navigation';
 import {
   continentNames,
-  mapThemes,
+  getMapPalette,
   readMapAppearance,
   routePalettes,
   saveMapAppearance,
-  type MapTheme,
+  type MapAppearance,
 } from '../lib/map-appearance';
+import type { ThemeColor, ThemeMode } from '../lib/app-theme';
 const Globe = lazy(() =>
   import('react-globe.gl').then(({ default: GlobeComponent }) => ({
     // The library forwards React refs at runtime, but its declaration only permits object refs.
@@ -71,7 +82,7 @@ const Globe = lazy(() =>
 );
 const nasaTileUrl = (x: number, y: number, level: number) =>
   `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/GoogleMapsCompatible_Level8/${level}/${y}/${x}.jpeg`;
-type Mode = 'globe' | 'map' | 'network';
+type Mode = 'globe' | 'map' | 'network' | 'airports';
 type Boundary = 'country' | 'province' | 'continent' | 'none';
 type LineMode = 'weighted' | 'uniform' | 'individual';
 class GlobeError extends Component<
@@ -96,20 +107,41 @@ class GlobeError extends Component<
 
 export default function FlightMap({
   routes,
+  color,
+  appMode,
   onSelect,
+  onSelectAirport,
   selected,
   onClear,
 }: {
   routes: Route[];
+  color: ThemeColor;
+  appMode: ThemeMode;
   onSelect: (r: Route, additive: boolean) => void;
+  onSelectAirport: (siteId: string) => void;
   selected: string[];
   onClear: () => void;
 }) {
   const [appearance, setAppearance] = useState(readMapAppearance);
-  const theme = mapThemes[appearance.theme];
+  const mapMode = appearance.theme === 'app' ? appMode : appearance.theme;
+  const theme = useMemo(() => getMapPalette(color, mapMode), [color, mapMode]);
+  const mapColors = useMemo(
+    () =>
+      ({
+        colorScheme: mapMode,
+        '--map-background': theme.background,
+        '--map-panel': theme.panel,
+        '--map-text': theme.text,
+        '--map-muted': theme.muted,
+        '--map-frame': theme.frame,
+        '--map-grid': theme.grid,
+        '--map-marker': theme.dot,
+      }) as CSSProperties,
+    [theme, mapMode],
+  );
   const palette = useMemo(
-    () => ({ ...routePalettes[appearance.theme], ...appearance.colors[appearance.theme] }),
-    [appearance],
+    () => ({ ...routePalettes[mapMode], ...appearance.colors[mapMode] }),
+    [mapMode, appearance.colors],
   );
   const routeColor = useCallback(
     (r: Route) => palette[r.destination.continent] || palette.AS,
@@ -117,6 +149,19 @@ export default function FlightMap({
   );
   useEffect(() => saveMapAppearance(appearance), [appearance]);
   const [mode, setMode] = useState<Mode>('globe');
+  const airportView = mode === 'airports';
+  const [airportLand, setAirportLand] = useState<Uint8Array | 'failed'>();
+  useEffect(() => {
+    if (!airportView || airportLand) return;
+    let active = true;
+    loadAirportLand().then(
+      (land) => active && setAirportLand(land),
+      () => active && setAirportLand('failed'),
+    );
+    return () => {
+      active = false;
+    };
+  }, [airportView, airportLand]);
   const [boundary, setBoundary] = useState<Boundary>('country');
   const [lineMode, setLineMode] = useState<LineMode>('weighted');
   const [satellite, setSatellite] = useState(false);
@@ -153,6 +198,12 @@ export default function FlightMap({
   const [longitude, setLongitude] = useState(100);
   const [zoom, setZoom] = useState(1);
   const [panY, setPanY] = useState(0);
+  const [airportCamera, setAirportCamera] = useState(initialAirportMapView);
+  const airportCameraRef = useRef(airportCamera);
+  airportCameraRef.current = airportCamera;
+  const airportDrag = useRef<{ id: number; x: number; y: number; panX: number; panY: number }>(
+    null,
+  );
   const [layoutRevision, setLayoutRevision] = useState(0);
   const [pov, setPov] = useState({ lat: 28, lng: 105, altitude: 2.15 });
   const mapView = useRef({ longitude, zoom, panY });
@@ -243,11 +294,17 @@ export default function FlightMap({
     },
     [size],
   );
+  const applyAirportZoom = useCallback(
+    (next: number, x = 0, y = 0) =>
+      setAirportCamera((view) => zoomAirportMap(view, next, x, y, size)),
+    [size],
+  );
   const changeZoom = (factor: number) => {
     if (mode === 'globe' && globe.current) {
       const p = globe.current.pointOfView();
       zoomGlobe((GLOBE_ALTITUDE / p.altitude) * factor);
-    } else applyMapZoom(mapView.current.zoom * factor);
+    } else if (airportView) applyAirportZoom(airportCamera.zoom * factor);
+    else applyMapZoom(mapView.current.zoom * factor);
   };
   useEffect(() => {
     const el = host.current;
@@ -267,7 +324,9 @@ export default function FlightMap({
       const currentZoom =
         mode === 'globe'
           ? GLOBE_ALTITUDE / globe.current!.pointOfView().altitude
-          : mapView.current.zoom;
+          : airportView
+            ? airportCameraRef.current.zoom
+            : mapView.current.zoom;
       const next = wheelZoom(
         pending?.zoom ?? currentZoom,
         e.deltaY,
@@ -284,6 +343,8 @@ export default function FlightMap({
           pending = undefined;
           if (!target) return;
           if (mode === 'globe') zoomGlobe(target.zoom, target.x, target.y);
+          else if (airportView)
+            applyAirportZoom(target.zoom, target.x - size.width / 2, target.y - size.height / 2);
           else applyMapZoom(target.zoom, target.x - size.width / 2, target.y - size.height / 2);
         });
     };
@@ -292,10 +353,13 @@ export default function FlightMap({
       cancelAnimationFrame(frame);
       el?.removeEventListener('wheel', handleWheel, { capture: true });
     };
-  }, [mode, size, applyMapZoom, zoomGlobe, markNavigating]);
+  }, [mode, size, airportView, applyMapZoom, applyAirportZoom, zoomGlobe, markNavigating]);
   useEffect(() => {
     setPanY((y) => clampMapPan(y, zoom, size.width, size.height));
   }, [zoom, size]);
+  useEffect(() => {
+    setAirportCamera((view) => clampAirportMapView(view, size));
+  }, [size]);
   const gesture = useRef({ x: 0, y: 0, moved: false });
   const routeClicked = useRef(false);
   const dragging = useRef<{ x: number; y: number; lon: number; panY: number } | null>(null);
@@ -353,7 +417,8 @@ export default function FlightMap({
       ),
     [routes, lineMode],
   );
-  const scale = mode === 'globe' ? GLOBE_ALTITUDE / pov.altitude : zoom;
+  const scale =
+    mode === 'globe' ? GLOBE_ALTITUDE / pov.altitude : airportView ? airportCamera.zoom : zoom;
   const labelBudget = scale < 1.3 ? 12 : scale < 2.5 ? 26 : scale < 5 ? 55 : 120;
   const countryLabels = globeGeometry.labels;
   const globeRoutes = useMemo(() => routePaths.map(createGlobeRoute), [routePaths]);
@@ -499,6 +564,10 @@ export default function FlightMap({
     return el;
   }, []);
   const reset = () => {
+    if (airportView) {
+      setAirportCamera(initialAirportMapView);
+      return;
+    }
     globe.current?.pointOfView({ lat: 28, lng: 105, altitude: GLOBE_ALTITUDE });
     setLongitude(100);
     setZoom(1);
@@ -527,9 +596,25 @@ export default function FlightMap({
       ),
     [points, size],
   );
+  const dotsReady = airportLand instanceof Uint8Array;
+  const geometryReady =
+    mode === 'globe'
+      ? globeGeometry.ready && !!globe.current
+      : mode === 'map'
+        ? flatReady
+        : mode === 'network' || dotsReady;
+  const mapError =
+    mode === 'globe'
+      ? globeGeometry.error
+      : mode === 'map'
+        ? geoError
+        : airportView && airportLand === 'failed'
+          ? '地图基础数据加载失败'
+          : '';
   return (
     <section
-      className={`map-card map-theme-${appearance.theme} ${satellite && mode === 'globe' ? 'satellite-view' : ''} ${expanded ? 'expanded' : ''}`}
+      className={`map-card map-theme-${mapMode} ${airportView ? 'map-footprint-mode' : ''} ${satellite && mode === 'globe' ? 'satellite-view' : ''} ${expanded ? 'expanded' : ''}`}
+      style={mapColors}
       aria-label={t('飞行航线地图')}
     >
       <div className="map-top">
@@ -539,6 +624,7 @@ export default function FlightMap({
               ['globe', Globe2, '3D 地球'],
               ['map', MapIcon, '世界地图'],
               ['network', Network, '机场网络'],
+              ['airports', Grid3X3, '机场点阵'],
             ] as const
           ).map(([m, Icon, label]) => (
             <button
@@ -546,7 +632,11 @@ export default function FlightMap({
               role="tab"
               aria-selected={mode === m}
               className={mode === m ? 'active' : ''}
-              onClick={() => setMode(m)}
+              onClick={() => {
+                setHover('');
+                airportDrag.current = null;
+                setMode(m);
+              }}
             >
               <Icon size={15} />
               <span>{t(label)}</span>
@@ -558,22 +648,51 @@ export default function FlightMap({
         className="map-canvas"
         ref={host}
         data-zoom={scale.toFixed(3)}
-        data-geometry-ready={
-          mode === 'globe'
-            ? globeGeometry.ready && !!globe.current
-            : mode === 'map'
-              ? flatReady
-              : true
-        }
-        data-pan-y={panY.toFixed(2)}
+        data-geometry-ready={geometryReady}
+        data-pan-y={(airportView ? airportCamera.y : panY).toFixed(2)}
         onPointerDownCapture={(e) => {
           setNavigating(false);
           gesture.current = { x: e.clientX, y: e.clientY, moved: false };
           routeClicked.current = false;
+          if (
+            airportView &&
+            e.isPrimary &&
+            e.button === 0 &&
+            !(e.target as Element).closest('.map-settings, .map-tools, .map-selection')
+          ) {
+            airportDrag.current = {
+              id: e.pointerId,
+              x: e.clientX,
+              y: e.clientY,
+              panX: airportCamera.x,
+              panY: airportCamera.y,
+            };
+          }
         }}
         onPointerMoveCapture={(e) => {
           if (Math.hypot(e.clientX - gesture.current.x, e.clientY - gesture.current.y) > 4)
             gesture.current.moved = true;
+          const drag = airportDrag.current;
+          if (
+            !airportView ||
+            !drag ||
+            drag.id !== e.pointerId ||
+            e.buttons !== 1 ||
+            !gesture.current.moved ||
+            airportCamera.zoom <= 1
+          )
+            return;
+          if (!e.currentTarget.hasPointerCapture(e.pointerId))
+            e.currentTarget.setPointerCapture(e.pointerId);
+          const x = drag.panX + e.clientX - drag.x;
+          const y = drag.panY + e.clientY - drag.y;
+          setAirportCamera((view) => clampAirportMapView({ zoom: view.zoom, x, y }, size));
+        }}
+        onPointerUpCapture={(e) => {
+          if (airportDrag.current?.id === e.pointerId) airportDrag.current = null;
+        }}
+        onPointerCancelCapture={(e) => {
+          if (airportDrag.current?.id === e.pointerId) airportDrag.current = null;
         }}
         onClick={(e) => {
           if (
@@ -592,9 +711,9 @@ export default function FlightMap({
             Navigation profiling ready
           </output>
         )}
-        {(mode === 'map' && geoError) || (mode === 'globe' && globeGeometry.error) ? (
+        {mapError ? (
           <div className="map-fallback">
-            {t(mode === 'map' ? geoError : globeGeometry.error)}
+            {t(mapError)}
             <button onClick={() => location.reload()}>{t('重新加载')}</button>
           </div>
         ) : mode === 'globe' ? (
@@ -609,10 +728,10 @@ export default function FlightMap({
                 globeCurvatureResolution={0.5}
                 globeTileEngineUrl={satellite && onlineImagery ? nasaTileUrl : null}
                 globeTileEngineMaxLevel={8}
-                globeImageUrl={satellite ? assetUrl('geo/earth-blue-marble.png') : undefined}
+                globeImageUrl={satellite ? offlineGlobeImageUrl() : undefined}
                 globeMaterial={satellite ? satelliteMaterial : material}
                 showAtmosphere
-                atmosphereColor="#6dc5d3"
+                atmosphereColor={theme.atmosphere}
                 atmosphereAltitude={0.13}
                 animateIn={false}
                 onZoom={(p) => {
@@ -652,6 +771,21 @@ export default function FlightMap({
               />
             </Suspense>
           </GlobeError>
+        ) : airportView ? (
+          dotsReady ? (
+            <AirportDotMap
+              points={points}
+              land={airportLand}
+              landColor={theme.footprint}
+              size={size}
+              scale={airportMapScale(size) * airportCamera.zoom}
+              panX={airportCamera.x}
+              panY={airportCamera.y}
+              onSelect={onSelectAirport}
+            />
+          ) : (
+            <div className="map-fallback">{t('加载中…')}</div>
+          )
         ) : (
           <>
             {mode === 'map' && (
@@ -884,18 +1018,29 @@ export default function FlightMap({
           </div>
         )}
         <div className="map-legend">
-          <strong>{t('航线颜色 · 到达大洲')}</strong>
-          {Object.entries(continentNames)
-            .filter(([code]) => routes.some((r) => r.destination.continent === code))
-            .map(([code, name]) => (
-              <span key={code}>
-                <i
-                  style={{ background: routeColor({ destination: { continent: code } } as Route) }}
-                />
-                {t(name)}
-              </span>
-            ))}
-          <small>{t('点击空白取消 · ⌘ / Ctrl + 点击多选')}</small>
+          {airportView ? (
+            <span>
+              <i />
+              {t('当前筛选的机场')}
+            </span>
+          ) : (
+            <>
+              <strong>{t('航线颜色 · 到达大洲')}</strong>
+              {Object.entries(continentNames)
+                .filter(([code]) => routes.some((r) => r.destination.continent === code))
+                .map(([code, name]) => (
+                  <span key={code}>
+                    <i
+                      style={{
+                        background: routeColor({ destination: { continent: code } } as Route),
+                      }}
+                    />
+                    {t(name)}
+                  </span>
+                ))}
+              <small>{t('点击空白取消 · ⌘ / Ctrl + 点击多选')}</small>
+            </>
+          )}
         </div>
         {selected.length > 0 && (
           <div className="map-selection">
@@ -915,14 +1060,16 @@ export default function FlightMap({
           <span />
           <button
             aria-label={t('放大地图')}
-            disabled={mode === 'network' || scale >= MAX_ZOOM - 0.001}
+            disabled={
+              mode === 'network' || scale >= (airportView ? maxAirportMapZoom : MAX_ZOOM) - 0.001
+            }
             onClick={() => changeZoom(1.25)}
           >
             <Plus size={18} />
           </button>
           <button
             aria-label={t('缩小地图')}
-            disabled={mode === 'network' || scale <= MIN_ZOOM + 0.001}
+            disabled={mode === 'network' || scale <= (airportView ? 1 : MIN_ZOOM) + 0.001}
             onClick={() => changeZoom(1 / 1.25)}
           >
             <Minus size={18} />
@@ -954,9 +1101,10 @@ export default function FlightMap({
               <select
                 value={appearance.theme}
                 onChange={(e) =>
-                  setAppearance((a) => ({ ...a, theme: e.target.value as MapTheme }))
+                  setAppearance((a) => ({ ...a, theme: e.target.value as MapAppearance['theme'] }))
                 }
               >
+                <option value="app">{t('跟随日夜模式')}</option>
                 <option value="dark">{t('深色')}</option>
                 <option value="light">{t('浅色')}</option>
               </select>
@@ -977,79 +1125,92 @@ export default function FlightMap({
                 </select>
               </label>
             )}
-            <label>
-              {t('边界层级')}
-              <select value={boundary} onChange={(e) => setBoundary(e.target.value as Boundary)}>
-                <option value="country">{t('国家 / 地区')}</option>
-                <option value="province">{t('国家 + 省 / 州')}</option>
-                <option value="continent">{t('大洲分区')}</option>
-                <option value="none">{t('仅陆地轮廓')}</option>
-              </select>
-            </label>
-            <fieldset className="route-colors">
-              <legend>{t('航线颜色 · 到达大洲')}</legend>
-              {Object.entries(continentNames).map(([code, name]) => (
-                <label key={code}>
-                  {t(name)}
-                  <input
-                    type="color"
-                    value={palette[code]}
-                    aria-label={t`${t(name)}航线颜色`}
-                    onInput={(e) => {
-                      const color = e.currentTarget.value;
-                      setAppearance((a) => ({
-                        ...a,
-                        colors: { ...a.colors, [a.theme]: { ...a.colors[a.theme], [code]: color } },
-                      }));
-                    }}
-                  />
-                </label>
-              ))}
-              <button
-                onClick={() =>
-                  setAppearance((a) => ({ ...a, colors: { ...a.colors, [a.theme]: {} } }))
-                }
-              >
-                {t('恢复当前主题默认配色')}
-              </button>
-            </fieldset>
-            <label>
-              {t('重复航线')}
-              <select value={lineMode} onChange={(e) => setLineMode(e.target.value as LineMode)}>
-                <option value="weighted">{t('按飞行频次加粗')}</option>
-                <option value="uniform">{t('合并显示 · 等宽')}</option>
-                <option value="individual">{t('每次飞行单独显示')}</option>
-              </select>
-            </label>
-            <p>
-              {t('航线为机场间示意曲线。')}
-              {mode === 'globe' && (
-                <>
-                  <br />
-                  {t(
-                    onlineImagery && satellite
-                      ? 'NASA Blue Marble 高清卫星图，需联网；不是实时影像。'
-                      : '卫星影像为静态 NASA Blue Marble。',
-                  )}
-                </>
-              )}
-              {mode === 'globe' && satellite && onlineImagery && (
-                <>
-                  <br />
-                  <button
-                    type="button"
-                    className="text-link"
-                    onClick={() => setOnlineImagery(false)}
+            {!airportView && (
+              <>
+                <label>
+                  {t('边界层级')}
+                  <select
+                    value={boundary}
+                    onChange={(e) => setBoundary(e.target.value as Boundary)}
                   >
-                    {t('加载缓慢？切换离线影像')}
+                    <option value="country">{t('国家 / 地区')}</option>
+                    <option value="province">{t('国家 + 省 / 州')}</option>
+                    <option value="continent">{t('大洲分区')}</option>
+                    <option value="none">{t('仅陆地轮廓')}</option>
+                  </select>
+                </label>
+                <fieldset className="route-colors">
+                  <legend>{t('航线颜色 · 到达大洲')}</legend>
+                  {Object.entries(continentNames).map(([code, name]) => (
+                    <label key={code}>
+                      {t(name)}
+                      <input
+                        type="color"
+                        value={palette[code]}
+                        aria-label={t`${t(name)}航线颜色`}
+                        onInput={(e) => {
+                          const color = e.currentTarget.value;
+                          setAppearance((a) => ({
+                            ...a,
+                            colors: {
+                              ...a.colors,
+                              [mapMode]: { ...a.colors[mapMode], [code]: color },
+                            },
+                          }));
+                        }}
+                      />
+                    </label>
+                  ))}
+                  <button
+                    onClick={() =>
+                      setAppearance((a) => ({ ...a, colors: { ...a.colors, [mapMode]: {} } }))
+                    }
+                  >
+                    {t('恢复当前主题默认配色')}
                   </button>
-                </>
-              )}
-            </p>
+                </fieldset>
+                <label>
+                  {t('重复航线')}
+                  <select
+                    value={lineMode}
+                    onChange={(e) => setLineMode(e.target.value as LineMode)}
+                  >
+                    <option value="weighted">{t('按飞行频次加粗')}</option>
+                    <option value="uniform">{t('合并显示 · 等宽')}</option>
+                    <option value="individual">{t('每次飞行单独显示')}</option>
+                  </select>
+                </label>
+                <p>
+                  {t('航线为机场间示意曲线。')}
+                  {mode === 'globe' && (
+                    <>
+                      <br />
+                      {t(
+                        onlineImagery && satellite
+                          ? 'NASA Blue Marble 高清卫星图，需联网；不是实时影像。'
+                          : '卫星影像为静态 NASA Blue Marble。',
+                      )}
+                    </>
+                  )}
+                  {mode === 'globe' && satellite && onlineImagery && (
+                    <>
+                      <br />
+                      <button
+                        type="button"
+                        className="text-link"
+                        onClick={() => setOnlineImagery(false)}
+                      >
+                        {t('加载缓慢？切换离线影像')}
+                      </button>
+                    </>
+                  )}
+                </p>
+              </>
+            )}
           </div>
         )}
         {hover && <div className="map-hover">{hover}</div>}
-        {!routes.length && (mode !== 'map' || flatReady) && (
+        {!routes.length && geometryReady && (
           <div className="map-empty">{t('这个范围内还没有飞行记录')}</div>
         )}
       </div>
@@ -1066,7 +1227,7 @@ export default function FlightMap({
             ? t('拖动旋转 · 滚轮缩放')
             : mode === 'map'
               ? t('拖动平移 · 滚轮在鼠标位置缩放')
-              : t('点击航线查看记录')}
+              : t(airportView ? '拖动平移 · 滚轮缩放 · 点击机场查看航线' : '点击航线查看记录')}
         </span>
         <small>Natural Earth{satellite && mode === 'globe' ? ' · NASA' : ''}</small>
       </div>

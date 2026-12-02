@@ -1,5 +1,5 @@
 import { t, translateMessage, useLocale } from './i18n';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowDownToLine,
   ArrowRight,
@@ -14,6 +14,7 @@ import {
   Moon,
   Filter,
   Globe2,
+  Milestone,
   MapPin,
   Navigation,
   Plus,
@@ -34,7 +35,10 @@ import type { Airport, Dashboard, Filters, Flight, Route } from '../shared/types
 import { defaultFilters } from '../shared/types';
 import { selectRouteKeys } from './lib/map-navigation';
 import { UserGuide } from './components/UserGuide';
-import { isDemo } from './lib/environment';
+import { AccentPicker } from './components/AccentPicker';
+import { Journey } from './components/Journey';
+import { isDemo, readPreference, savePreference } from './lib/environment';
+import { appThemes, themeColors, type ThemeMode } from './lib/app-theme';
 import { api, airportName, airlineName, countryName, fmt } from './api';
 const FlightMap = lazy(() => import('./components/FlightMap'));
 import { AliasDialog, FlightForm, ImportDialog, Modal } from './components/Dialogs';
@@ -51,7 +55,8 @@ interface Options {
 }
 const tabs = [
   { id: 'atlas', label: '飞行版图', en: 'Flight atlas', Icon: Globe2 },
-  { id: 'stats', label: '飞行统计', en: 'Insights', Icon: BarChart3 },
+  { id: 'journey', label: '我的航程', en: 'Journey', Icon: Milestone },
+  { id: 'stats', label: '飞行统计', en: 'Statistics', Icon: BarChart3 },
   { id: 'records', label: '飞行记录', en: 'Flight journal', Icon: BookOpen },
 ] as const;
 export default function App() {
@@ -61,20 +66,35 @@ export default function App() {
     document.title = locale === 'en' ? 'SkyTrace · Flight atlas' : 'SkyTrace · 飞行版图';
   }, [locale]);
   const [hash, setHash] = useState(() => location.hash);
-  const [theme, setTheme] = useState(() =>
-    localStorage.getItem('skytrace.theme') === 'dark' ? 'dark' : 'light',
+  const [theme, setTheme] = useState<ThemeMode>(() =>
+    readPreference('skytrace.theme') === 'dark' ? 'dark' : 'light',
   );
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem('skytrace.theme', theme);
-  }, [theme]);
+  const [accent, setAccent] = useState(() => {
+    const saved = readPreference('skytrace.accent');
+    return themeColors.find(({ id }) => id === saved)?.id ?? themeColors[0].id;
+  });
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const palette = appThemes[accent];
+    root.dataset.theme = theme;
+    root.dataset.accent = accent;
+    for (const [role, value] of Object.entries(palette[theme]))
+      root.style.setProperty(`--${role}`, value);
+    root.style.setProperty('--accent-hero-start', palette.hero[0]);
+    root.style.setProperty('--accent-hero-end', palette.hero[1]);
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', palette[theme].paper);
+    savePreference('skytrace.theme', theme);
+    savePreference('skytrace.accent', accent);
+  }, [theme, accent]);
   useEffect(() => {
     const changed = () => setHash(location.hash);
     window.addEventListener('hashchange', changed);
     return () => window.removeEventListener('hashchange', changed);
   }, []);
   const route = hash.slice(1).split('/');
-  const tab = ['stats', 'records', 'guide'].includes(route[0]) ? route[0] : 'atlas';
+  const tab = ['journey', 'stats', 'records', 'guide'].includes(route[0]) ? route[0] : 'atlas';
   const setTab = (next: string) => {
     location.hash = next;
   };
@@ -94,6 +114,7 @@ export default function App() {
   const [selectedRoutes, setSelectedRoutes] = useState<string[]>([]);
   const [toast, setToast] = useState('');
   const [page, setPage] = useState(1);
+  const [journeyPage, setJourneyPage] = useState(1);
   const [search, setSearch] = useState('');
   const request = useRef(0);
   const params = new URLSearchParams(Object.entries(filters).filter(([, v]) => v));
@@ -126,6 +147,7 @@ export default function App() {
         if (request.current === id) setLoading(false);
       });
     setPage(1);
+    setJourneyPage(1);
     return () => controller.abort();
   }, [query, revision]);
   useEffect(() => {
@@ -183,7 +205,11 @@ export default function App() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <a className="brand" href={import.meta.env.BASE_URL} aria-label={t('SkyTrace 首页')}>
+        <a
+          className="brand"
+          href={isDemo ? '#' : import.meta.env.BASE_URL}
+          aria-label={t('SkyTrace 首页')}
+        >
           <span className="brand-icon">
             <Navigation size={23} fill="currentColor" />
           </span>
@@ -250,6 +276,7 @@ export default function App() {
             >
               {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
             </button>
+            <AccentPicker color={accent} onChange={setAccent} />
             <button
               className="avatar"
               aria-label={t('查看使用指南')}
@@ -448,7 +475,26 @@ export default function App() {
                 </div>
               ) : (
                 <div className={loading ? 'content updating' : 'content'} aria-busy={loading}>
-                  <Metrics summary={data.summary} />
+                  {tab !== 'journey' && <Metrics summary={data.summary} />}
+                  {tab === 'journey' && (
+                    <Journey
+                      data={data}
+                      page={journeyPage}
+                      onPage={setJourneyPage}
+                      onRoute={(route) => {
+                        setSelectedRoutes([route.key]);
+                        setTab('atlas');
+                      }}
+                      onEdit={
+                        isDemo
+                          ? undefined
+                          : (flight) => {
+                              setEditing(flight);
+                              setDialog('flight');
+                            }
+                      }
+                    />
+                  )}
                   {tab === 'atlas' && (
                     <>
                       <div className="atlas-layout">
@@ -463,9 +509,22 @@ export default function App() {
                         >
                           <FlightMap
                             routes={data.routes}
+                            color={accent}
+                            appMode={theme}
                             selected={selectedRoutes}
                             onClear={() => setSelectedRoutes([])}
                             onSelect={selectRoute}
+                            onSelectAirport={(siteId) =>
+                              setSelectedRoutes(
+                                data.routes
+                                  .filter(
+                                    (route) =>
+                                      route.origin.siteId === siteId ||
+                                      route.destination.siteId === siteId,
+                                  )
+                                  .map((route) => route.key),
+                              )
+                            }
                           />
                         </Suspense>
                         <div className="atlas-aside">

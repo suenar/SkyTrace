@@ -13,17 +13,17 @@ import {
   type BufferGeometry,
 } from 'three';
 import { createGlobeGeometry, loadGlobeMesh } from '../lib/globe-geometry';
-import { assetUrl } from '../lib/environment';
+import { fetchAsset } from '../lib/environment';
 import { createFlatRouteBatches, type FlatRoute } from '../lib/flat-routes';
 import { routeWidth } from '../lib/map-geometry';
 import type { Route } from '../../shared/types';
-import { mapThemes } from '../lib/map-appearance';
+import type { MapPalette } from '../lib/map-appearance';
 import type { GlobeAssetManifest } from '../../shared/globe-assets';
 
 type Manifest = Pick<GlobeAssetManifest, 'version' | 'land' | 'country' | 'province'>;
 let pendingManifest: Promise<Manifest> | undefined;
 const loadManifest = () =>
-  (pendingManifest ??= fetch(assetUrl('geo/world-manifest.json'))
+  (pendingManifest ??= fetchAsset('geo/world-manifest.json')
     .then(async (r) => {
       if (!r.ok) throw new Error('地图基础数据加载失败');
       const manifest = (await r.json()) as Manifest;
@@ -55,7 +55,7 @@ type Props = {
   longitude: number;
   panY: number;
   boundary: string;
-  theme: typeof mapThemes.dark;
+  theme: MapPalette;
   onReady: (ready: boolean) => void;
   onError: (error: string) => void;
 };

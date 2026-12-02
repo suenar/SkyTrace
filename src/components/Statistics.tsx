@@ -67,6 +67,13 @@ const titles: Record<string, string> = {
   country: '目的地国家 / 地区',
   continent: '目的地大洲',
 };
+const breakdownColors = [
+  'var(--accent)',
+  'color-mix(in srgb, var(--accent) 74%, var(--surface))',
+  'color-mix(in srgb, var(--accent) 54%, var(--surface))',
+  'color-mix(in srgb, var(--accent) 40%, var(--surface))',
+  'color-mix(in srgb, var(--accent) 32%, var(--surface))',
+];
 export function BreakdownChart({
   summary,
   dimension,
@@ -102,7 +109,7 @@ export function BreakdownChart({
                 <span>
                   <i
                     style={{
-                      background: ['#28685b', '#79a28f', '#a9bcb1', '#cdbd94', '#d9d8b9'][i % 5],
+                      background: breakdownColors[i % breakdownColors.length],
                     }}
                   />
                   {getLocale() === 'en' && v.labelEn ? v.labelEn : t(v.label)}
@@ -115,7 +122,7 @@ export function BreakdownChart({
                 <span
                   style={{
                     width: `${v.percent}%`,
-                    background: ['#28685b', '#79a28f', '#a9bcb1', '#cdbd94', '#d9d8b9'][i % 5],
+                    background: breakdownColors[i % breakdownColors.length],
                   }}
                 />
               </div>

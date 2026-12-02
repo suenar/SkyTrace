@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { Store } from '../server/database';
 import { createApp } from '../server/app';
@@ -52,4 +52,30 @@ it('rejects cross-site requests and DNS rebinding hostnames', async () => {
   await request(app).post('/api/flights').set('Origin', 'https://example.com').send(f).expect(403);
   await request(app).get('/api/dashboard').set('Host', 'example.com').expect(403);
   expect(store.all()).toHaveLength(0);
+});
+it('only the local launcher can stop a managed service', async () => {
+  const stop = vi.fn();
+  const managed = createApp(store, undefined, {
+    token: 'synthetic-token',
+    database: '/example/flights.sqlite',
+    stop,
+  });
+  await request(app).post('/api/local-service').expect(404);
+  await request(managed).get('/api/local-service').expect(403);
+  await request(managed).post('/api/local-service').expect(403);
+  await request(managed)
+    .post('/api/local-service')
+    .set('Authorization', 'Bearer synthetic-token')
+    .set('Origin', 'https://example.com')
+    .expect(403);
+  expect(stop).not.toHaveBeenCalled();
+  await request(managed)
+    .get('/api/local-service')
+    .set('Authorization', 'Bearer synthetic-token')
+    .expect(200, { database: '/example/flights.sqlite' });
+  await request(managed)
+    .post('/api/local-service')
+    .set('Authorization', 'Bearer synthetic-token')
+    .expect(202);
+  expect(stop).toHaveBeenCalledOnce();
 });

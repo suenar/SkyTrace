@@ -10,6 +10,66 @@ import { updateFlatCamera } from '../src/lib/flat-camera';
 import { flatRouteSegments } from '../src/lib/flat-routes';
 import { routeCurve } from '../src/lib/map-geometry';
 import { mapBaseScale, zoomMap } from '../src/lib/map-navigation';
+import {
+  airportLandAsset,
+  airportLandContains,
+  airportLandHeaderBytes,
+  airportLandMask,
+  airportMapProjection,
+} from '../shared/airport-map';
+import {
+  airportDotSpacing,
+  airportMapScale,
+  forEachAirportLandDot,
+} from '../src/lib/airport-map-camera';
+
+const landBytes = gunzipSync(readFileSync(`public/${airportLandAsset}`));
+const land = airportLandMask(Uint8Array.from(landBytes).buffer);
+
+it('keeps the offline land mask aligned with the airport projection and public source', () => {
+  const hash = createHash('sha256').update(readFileSync('public/geo/countries.json')).digest('hex');
+  expect(landBytes.subarray(0, airportLandHeaderBytes).toString('hex')).toBe(hash);
+  const contains = (point: [number, number]) =>
+    airportLandContains(land, ...airportMapProjection(point)!);
+  for (const location of [
+    [-100, 40],
+    [83, 29],
+    [25, -10],
+    [134, -25],
+  ] as [number, number][])
+    expect(contains(location)).toBe(true);
+  expect(contains([0, 0])).toBe(false);
+  expect(contains([-140, 0])).toBe(false);
+  expect(airportLandContains(land, 500, 500)).toBe(false);
+});
+
+it('draws more dots in the same land patch at higher zoom with a fixed screen interval', () => {
+  const size = { width: 930, height: 490 };
+  const [landX, landY] = airportMapProjection([-102, 40])!;
+  const sample = (zoom: number) => {
+    const scale = airportMapScale(size) * zoom;
+    const extent = 1.85 * scale;
+    const dots: [number, number][] = [];
+    forEachAirportLandDot(
+      land,
+      size,
+      scale,
+      size.width / 2 - landX * scale,
+      size.height / 2 - landY * scale,
+      (x, y) => {
+        if (Math.abs(x - size.width / 2) < extent && Math.abs(y - size.height / 2) < extent)
+          dots.push([x, y]);
+      },
+    );
+    return dots;
+  };
+  const smaller = sample(2);
+  const larger = sample(4);
+  expect(smaller.length).toBeGreaterThan(20);
+  expect(larger.length).toBeGreaterThan(smaller.length * 3);
+  for (const dots of [smaller, larger])
+    expect(dots[1][0] - dots[0][0]).toBeCloseTo(airportDotSpacing(size));
+});
 
 describe('GPU flat map alignment', () => {
   it('keeps route endpoints, airport markers and geography aligned through off-center zoom and pan', () => {

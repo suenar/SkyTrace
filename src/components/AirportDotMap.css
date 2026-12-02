@@ -1,0 +1,80 @@
+.map-footprint-mode .map-canvas::before {
+  display: none;
+}
+
+.map-footprint-mode .map-canvas {
+  cursor: grab;
+  background-image: none;
+  overflow: clip;
+  touch-action: pan-y;
+}
+
+.map-footprint-mode .map-canvas[data-zoom]:not([data-zoom='1.000']) {
+  touch-action: none;
+}
+
+.map-footprint-mode .map-canvas:active {
+  cursor: grabbing;
+}
+
+.map-footprint-mode .map-canvas .airport-footprint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.map-canvas .airport-footprint-land {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.airport-footprint-marker {
+  position: absolute;
+  width: 19px;
+  height: 19px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  pointer-events: auto;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+}
+
+.airport-footprint-marker::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid var(--map-background);
+  border-radius: 50%;
+  background: var(--map-marker);
+}
+
+.airport-footprint-marker:hover,
+.airport-footprint-marker:focus-visible {
+  z-index: 3;
+}
+
+.airport-footprint-marker:hover::before,
+.airport-footprint-marker:focus-visible::before {
+  inset: 3px;
+}
+
+.map-footprint-mode .map-legend i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--map-marker);
+}
+
+@media (max-width: 600px) {
+  .map-footprint-mode:not(.expanded) .map-canvas {
+    height: 285px;
+  }
+
+  .airport-footprint-marker::before {
+    inset: 6px;
+  }
+}

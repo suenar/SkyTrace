@@ -63,6 +63,14 @@ export const demoFlights: Flight[] = Array.from({ length: 108 }, (_, index): Fli
   const destinationAirport = airports.find((a) => a.code === destination)! as Airport;
   const airlineIdentity = operators[index % operators.length];
   const date = `${2023 + Math.floor(index / 36)}-${String(Math.floor((index % 36) / 3) + 1).padStart(2, '0')}-${String(4 + (index % 3) * 8).padStart(2, '0')}`;
+  const distanceKm = Math.round(
+    geoDistance(
+      [originAirport.lng, originAirport.lat],
+      [destinationAirport.lng, destinationAirport.lat],
+    ) * 6371,
+  );
+  // Supply fictional durations for some sample flights to illustrate partial time coverage.
+  const durationMinutes = index % 4 === 0 ? null : Math.round(25 + (distanceKm / 780) * 60);
   return {
     id: index + 1,
     date,
@@ -77,13 +85,8 @@ export const demoFlights: Flight[] = Array.from({ length: 108 }, (_, index): Fli
     departureTime: '',
     arrivalTime: '',
     arrivalDate: '',
-    durationMinutes: null,
-    distanceKm: Math.round(
-      geoDistance(
-        [originAirport.lng, originAirport.lat],
-        [destinationAirport.lng, destinationAirport.lat],
-      ) * 6371,
-    ),
+    durationMinutes,
+    distanceKm,
     aircraft: ['', 'Airbus A350-900', 'Boeing 787-9', 'Airbus A320neo'][index % 4],
     registration: '',
     cabin: '',
@@ -98,7 +101,7 @@ export const demoFlights: Flight[] = Array.from({ length: 108 }, (_, index): Fli
     createdAt: `${date}T00:00:00Z`,
     updatedAt: `${date}T00:00:00Z`,
     distanceEstimated: true,
-    durationSource: 'unknown',
+    durationSource: durationMinutes === null ? 'unknown' : 'manual',
     inferredArrivalDate: '',
     timeWarning: '',
   };

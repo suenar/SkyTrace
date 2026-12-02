@@ -3,7 +3,7 @@ import { t, getLocale } from '../i18n';
 import chinese from '../../docs/USER_GUIDE.zh-CN.md?raw';
 import english from '../../docs/USER_GUIDE.md?raw';
 import apiReview from '../../docs/FLIGHT_DATA_APIS.md?raw';
-import { assetUrl } from '../lib/environment';
+import { fetchAsset } from '../lib/environment';
 import license from '../../LICENSE?raw';
 
 function inline(text: string): ReactNode[] {
@@ -116,7 +116,7 @@ export function UserGuide({ section }: { section: string }) {
   useEffect(() => {
     if (section !== 'sources' || notices) return;
     const controller = new AbortController();
-    fetch(assetUrl('geo/NOTICE.md'), { signal: controller.signal })
+    fetchAsset('geo/NOTICE.md', { signal: controller.signal })
       .then(async (r) => {
         if (!r.ok) throw new Error('Sources unavailable');
         setNotices(await r.text());
