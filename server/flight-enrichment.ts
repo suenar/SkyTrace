@@ -8,6 +8,7 @@ import type {
   EnrichmentProvider,
   FlightEnrichmentPreview,
 } from '../shared/enrichment';
+import { earliestAeroDataBoxDate, validRegistration } from '../shared/enrichment';
 import { IntegrationSettings } from './integration-settings';
 import { Store } from './database';
 import { historicalAirport } from './airport-history';
@@ -153,7 +154,7 @@ export class FlightEnrichment {
     return { ok: true, message: 'OpenSky 身份验证成功' };
   }
   private async aircraft(identifier: string, isHex = false): Promise<AircraftCandidate | null> {
-    if (!/^[A-Z0-9-]{3,20}$/i.test(identifier)) throw new ValidationError('请填写有效的飞机注册号');
+    if (!validRegistration.test(identifier)) throw new ValidationError('请填写有效的飞机注册号');
     const response = await this.request(
       `https://api.adsbdb.com/v0/aircraft/${encodeURIComponent(identifier.toUpperCase())}`,
     );
@@ -330,9 +331,7 @@ export class FlightEnrichment {
         const config = this.settings.values(),
           f = context!.input;
         if (!config.aerodataboxKey) throw new ValidationError('请先配置 AeroDataBox API key');
-        if (
-          f.date < new Date(Date.now() - config.historyDays * 86400000).toISOString().slice(0, 10)
-        )
+        if (f.date < earliestAeroDataBoxDate(config.historyDays))
           throw new ValidationError('记录超出已配置的 AeroDataBox 历史窗口');
         const response = await this.request(
           `https://aerodatabox.p.rapidapi.com/flights/number/${encodeURIComponent(f.flightNumber)}/${f.date}?withAircraftImage=false&withLocation=false`,

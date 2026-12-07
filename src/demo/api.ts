@@ -56,6 +56,21 @@ const pairs = [
   'SIN-PEK',
   'HND-PEK',
 ];
+const aircraftVariants = [
+  '',
+  'Airbus A350-900',
+  'Boeing 787-9',
+  'Airbus A320neo',
+  'Airbus A321-231',
+  'Airbus A321neo',
+  'Boeing 737-800',
+  'Boeing B737 MAX8',
+  'Airbus A320-214',
+  'Airbus A350-1000',
+  'Airbus A330-300',
+  'Boeing 777-300ER',
+];
+
 // All itineraries/operators are fictional. Only airport geography comes from the public catalogue.
 export const demoFlights: Flight[] = Array.from({ length: 108 }, (_, index): Flight => {
   const [origin, destination] = pairs[index % pairs.length].split('-');
@@ -87,7 +102,7 @@ export const demoFlights: Flight[] = Array.from({ length: 108 }, (_, index): Fli
     arrivalDate: '',
     durationMinutes,
     distanceKm,
-    aircraft: ['', 'Airbus A350-900', 'Boeing 787-9', 'Airbus A320neo'][index % 4],
+    aircraft: aircraftVariants[index % aircraftVariants.length],
     registration: '',
     cabin: '',
     seat: '',

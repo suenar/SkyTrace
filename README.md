@@ -4,13 +4,13 @@
 
 A local, single-user flight journal with SQLite storage, a bilingual React interface, statistics, and interactive 3D / 2D route maps. Routes are schematic airport connections, not recorded aircraft tracks.
 
-## Static demo
+## 1.0.0 static demo
 
 [Preview and publish the demo](docs/DEMO.md) · **108 fictional flights.**
 
 [![Synthetic demo preview](docs/demo-preview.svg)](docs/DEMO.md)
 
-Double-click the generated `dist-demo/SkyTrace-demo.html` to open it in your browser. Share that single file for offline browsing of Journey, maps, statistics and read-only records. To regenerate it, run `pnpm build:demo`. On GitHub, a successful **Verify** workflow run provides the `SkyTrace-demo` download. The manual **Publish static demo** workflow publishes the website to GitHub Pages.
+Double-click the generated `dist-demo/SkyTrace-demo.html` to open it in your browser. Share that single file for offline browsing of maps, statistics, the flight timeline and read-only records. To regenerate it, run `pnpm build:demo`. On GitHub, a successful **Verify** workflow run provides the `SkyTrace-demo` download. The manual **Publish static demo** workflow publishes the website to GitHub Pages.
 
 ## Run locally
 
@@ -32,14 +32,14 @@ Use `pnpm dev` for foreground development and `pnpm build` to refresh the produc
 - IATA / ICAO / multilingual airport aliases, historical airport snapshots, and separate physical sites for relocations.
 - Historical airline identities: two-character IATA assignments have date intervals; company IDs remain distinct when a code is reused. Unknown or ambiguous assignments stay unresolved.
 - Shared date, airline identity, alliance, aircraft, airport, destination country / continent, status and text filters.
-- **Journey** combines a monthly flight timeline, flight time and distance totals, popular routes that open on the atlas, and aircraft types from your records.
-- Statistics and percentages; 3D plain / satellite globe, pannable 2D map and airport network. Continuous curves, pixel-based line widths, frequency weighting or individual flights, zoom-aware labels, country names and a color legend.
+- **Statistics** shows annual flights and total flight time above the reorderable charts. Open a popular route on the atlas, switch between main aircraft models and recorded variants, or browse the monthly flight timeline at the bottom.
+- 3D plain / satellite globe with automatic rotation, pannable 2D map and airport network. Continuous curves, pixel-based line widths, frequency weighting or individual flights, zoom-aware labels, country names and a color legend.
 - **Airport dots** shows the airports in the current filters on a dotted world map. Zoom with the scroll wheel or the +/− buttons. The map adds land dots as needed while keeping their on-screen size and spacing steady. Drag to pan or select an airport to list its routes.
 - Matched 2D / 3D wheel zoom gain, bounded magnification, polar pan limits, blank-space deselection and Cmd/Ctrl route multi-selection. Dark/light map themes with saved category colors.
 - Official airline display names with backward-compatible import aliases.
 - Optional AeroDataBox enrichment during import. It requires your own RapidAPI subscription/key and only fills empty fields after exact matching. Historic availability is plan-dependent. See the [free API and aircraft-history review](docs/FLIGHT_DATA_APIS.md).
 
-## 0.3 map detail and record verification
+## Map detail and record verification
 
 - Separate, faster pinch gain with unchanged two-finger scrolling; 0.8–120× relative zoom supports a Beijing two-airport view. Route heights and camera clipping adapt at close range.
 - The flat map renders land, boundaries and batched routes together on the GPU; pan/zoom updates one camera, preserving alignment.
@@ -47,6 +47,7 @@ Use `pnpm dev` for foreground development and `pnpm build` to refresh the produc
 - Full Natural Earth 1:10-million country/state geometry, with corrected surface offsets and depth precision. This is a cartographic scale, not ten-metre accuracy or survey data.
 - Optional, keyless NASA GIBS satellite tiles load on demand. Offline Blue Marble remains available. Online imagery is a static August 2004 composite, not live or runway-scale imagery.
 - **Flight journal → API settings** stores local OpenSky OAuth2 / AeroDataBox credentials. Existing rows support candidate review and fill-empty-only updates; add/edit forms accept registration-only adsbdb lookups for aircraft type and manufacturer, without a key.
+- **Data management → Batch flight lookup** checks aircraft and registration gaps across completed flights using the selected provider. Review each candidate and confirm it before saving.
 - OpenSky observations are matched by callsign, both airports and origin-local departure date. Current adsbdb registration ownership does not establish historical flight identity, so confirmation is required. Missing manufacture/first-flight dates do not produce an invented age.
 
 Local settings live in Git-ignored `data/private/api-settings.json` (mode 0600), override `.env`, and are never returned by the HTTP API. A small live sample verified OAuth, variable airport coverage and adsbdb matching; this does not guarantee historical coverage. See the [user guide](docs/USER_GUIDE.md) and [Open-source and free flight APIs](docs/FLIGHT_DATA_APIS.md).

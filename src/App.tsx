@@ -14,7 +14,6 @@ import {
   Moon,
   Filter,
   Globe2,
-  Milestone,
   MapPin,
   Navigation,
   Plus,
@@ -33,17 +32,19 @@ import {
 } from 'lucide-react';
 import type { Airport, Dashboard, Filters, Flight, Route } from '../shared/types';
 import { defaultFilters } from '../shared/types';
+import { version } from '../shared/version';
 import { selectRouteKeys } from './lib/map-navigation';
 import { UserGuide } from './components/UserGuide';
 import { AccentPicker } from './components/AccentPicker';
-import { Journey } from './components/Journey';
+import { FlightTimeline } from './components/Journey';
 import { isDemo, readPreference, savePreference } from './lib/environment';
 import { appThemes, themeColors, type ThemeMode } from './lib/app-theme';
 import { api, airportName, airlineName, countryName, fmt } from './api';
 const FlightMap = lazy(() => import('./components/FlightMap'));
 import { AliasDialog, FlightForm, ImportDialog, Modal } from './components/Dialogs';
 import { ApiSettingsDialog, FlightEnrichmentPanel } from './components/Enrichment';
-import { BreakdownChart, Metrics, Statistics } from './components/Statistics';
+import { BatchEnrichmentDialog } from './components/BatchEnrichment';
+import { BreakdownChart, Metrics, PopularRoutes, Statistics } from './components/Statistics';
 interface Options {
   airlines: { value: string; label: string; labelEn: string }[];
   alliances: string[];
@@ -55,7 +56,6 @@ interface Options {
 }
 const tabs = [
   { id: 'atlas', label: '飞行版图', en: 'Flight atlas', Icon: Globe2 },
-  { id: 'journey', label: '我的航程', en: 'Journey', Icon: Milestone },
   { id: 'stats', label: '飞行统计', en: 'Statistics', Icon: BarChart3 },
   { id: 'records', label: '飞行记录', en: 'Flight journal', Icon: BookOpen },
 ] as const;
@@ -97,7 +97,8 @@ export default function App() {
     return () => window.removeEventListener('hashchange', changed);
   }, []);
   const route = hash.slice(1).split('/');
-  const tab = ['journey', 'stats', 'records', 'guide'].includes(route[0]) ? route[0] : 'atlas';
+  const section = route[0] === 'journey' ? 'stats' : route[0];
+  const tab = ['stats', 'records', 'guide'].includes(section) ? section : 'atlas';
   const setTab = (next: string) => {
     location.hash = next;
   };
@@ -108,7 +109,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
   const [moreFilters, setMoreFilters] = useState(false);
-  const [dialog, setDialog] = useState<'import' | 'flight' | 'aliases' | null>(null);
+  const [dialog, setDialog] = useState<'import' | 'flight' | 'aliases' | 'batch' | null>(null);
   const [editing, setEditing] = useState<Flight>();
   const [reviewing, setReviewing] = useState<Flight>();
   const [apiSettings, setApiSettings] = useState(false);
@@ -117,7 +118,7 @@ export default function App() {
   const [selectedRoutes, setSelectedRoutes] = useState<string[]>([]);
   const [toast, setToast] = useState('');
   const [page, setPage] = useState(1);
-  const [journeyPage, setJourneyPage] = useState(1);
+  const [timelinePage, setTimelinePage] = useState(1);
   const [search, setSearch] = useState('');
   const request = useRef(0);
   const params = new URLSearchParams(Object.entries(filters).filter(([, v]) => v));
@@ -155,7 +156,7 @@ export default function App() {
       .finally(() => {
         if (request.current === id) setLoading(false);
       });
-    setJourneyPage(1);
+    setTimelinePage(1);
     return () => controller.abort();
   }, [query, revision]);
   useEffect(() => {
@@ -248,6 +249,10 @@ export default function App() {
               <Settings2 size={18} />
               {t('机场别名')}
             </button>
+            <button className="side-action" onClick={() => setDialog('batch')}>
+              <SearchCheck size={18} />
+              {t('批量补全飞行资料')}
+            </button>
           </>
         )}
         <div className="sidebar-bottom">
@@ -256,7 +261,7 @@ export default function App() {
             {t('使用指南')}
             <ArrowUpRight size={14} />
           </button>
-          <small>SKYTRACE / v0.3</small>
+          <small>SKYTRACE / v{version}</small>
         </div>
       </aside>
       <div className="main-shell">
@@ -484,26 +489,7 @@ export default function App() {
                 </div>
               ) : (
                 <div className={loading ? 'content updating' : 'content'} aria-busy={loading}>
-                  {tab !== 'journey' && <Metrics summary={data.summary} />}
-                  {tab === 'journey' && (
-                    <Journey
-                      data={data}
-                      page={journeyPage}
-                      onPage={setJourneyPage}
-                      onRoute={(route) => {
-                        setSelectedRoutes([route.key]);
-                        setTab('atlas');
-                      }}
-                      onEdit={
-                        isDemo
-                          ? undefined
-                          : (flight) => {
-                              setEditing(flight);
-                              setDialog('flight');
-                            }
-                      }
-                    />
-                  )}
+                  <Metrics summary={data.summary} />
                   {tab === 'atlas' && (
                     <>
                       <div className="atlas-layout">
@@ -595,38 +581,11 @@ export default function App() {
                           ) : (
                             <BreakdownChart summary={data.summary} dimension="airline" compact />
                           )}
-                          <article className="popular-routes">
-                            <div className="section-heading">
-                              <div>
-                                <h3>{t('高频航线')}</h3>
-                              </div>
-                              <ArrowUpRight size={18} />
-                            </div>
-                            {data.routes.slice(0, 4).map((r, i) => (
-                              <button
-                                key={r.key}
-                                className={selectedRoutes.includes(r.key) ? 'selected' : ''}
-                                onClick={(e) => selectRoute(r, e.metaKey || e.ctrlKey)}
-                              >
-                                <span className="rank">0{i + 1}</span>
-                                <span className="route-label">
-                                  <b>
-                                    {r.origin.code}
-                                    <ArrowRight size={13} />
-                                    {r.destination.code}
-                                  </b>
-                                  <small>
-                                    {airportName(r.origin)} · {airportName(r.destination)}
-                                  </small>
-                                </span>
-                                <strong>
-                                  {r.count}
-                                  <small>{t(' 次')}</small>
-                                </strong>
-                              </button>
-                            ))}
-                            {!data.routes.length && <p className="empty-chart">{t('暂无航线')}</p>}
-                          </article>
+                          <PopularRoutes
+                            routes={data.routes}
+                            onRoute={selectRoute}
+                            selected={selectedRoutes}
+                          />
                         </div>
                       </div>
                       <div className="section-heading journal-heading">
@@ -690,21 +649,52 @@ export default function App() {
                     </>
                   )}
                   {tab === 'stats' && (
-                    <Statistics
-                      summary={data.summary}
-                      onYear={(year) =>
-                        setFilters((f) => ({ ...f, from: `${year}-01-01`, to: `${year}-12-31` }))
-                      }
-                    />
+                    <>
+                      <Statistics
+                        summary={data.summary}
+                        routes={data.routes}
+                        onRoute={(route) => {
+                          setSelectedRoutes([route.key]);
+                          setTab('atlas');
+                          window.scrollTo(0, 0);
+                        }}
+                        onYear={(year) =>
+                          setFilters((f) => ({ ...f, from: `${year}-01-01`, to: `${year}-12-31` }))
+                        }
+                      />
+                      <FlightTimeline
+                        flights={data.flights}
+                        page={timelinePage}
+                        onPage={setTimelinePage}
+                        onEdit={
+                          isDemo
+                            ? undefined
+                            : (flight) => {
+                                setEditing(flight);
+                                setDialog('flight');
+                              }
+                        }
+                      />
+                    </>
                   )}
                   {tab === 'records' && (
                     <section className="records-card">
                       <div className="records-toolbar">
-                        <div>
+                        <div className="records-heading">
                           <h3>
                             {t('飞行记录 ')}
                             <span>{data.flights.length}</span>
                           </h3>
+                          {!isDemo && (
+                            <button
+                              type="button"
+                              className="text-link batch-shortcut"
+                              onClick={() => setDialog('batch')}
+                            >
+                              <SearchCheck size={15} />
+                              {t('批量补全飞行资料')}
+                            </button>
+                          )}
                         </div>
                         <div>
                           <label className="search-input">
@@ -890,11 +880,6 @@ export default function App() {
                 OpenSky Network
               </a>
             )}
-            {data?.flights.some((f) => f.enrichmentSource.includes('adsbdb')) && (
-              <a href="https://www.adsbdb.com" target="_blank" rel="noreferrer">
-                adsbdb
-              </a>
-            )}
             <a href="#guide">{t('使用指南')}</a>
           </footer>
         </main>
@@ -911,6 +896,12 @@ export default function App() {
       )}
       {!isDemo && dialog === 'aliases' && (
         <AliasDialog onClose={() => setDialog(null)} onSaved={refresh} />
+      )}
+      {!isDemo && dialog === 'batch' && (
+        <BatchEnrichmentDialog
+          onClose={() => setDialog(null)}
+          onSaved={() => setRevision((value) => value + 1)}
+        />
       )}
       {!isDemo && apiSettings && <ApiSettingsDialog onClose={() => setApiSettings(false)} />}
       {!isDemo && reviewing && (

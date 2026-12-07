@@ -40,14 +40,44 @@ export function filterFlights(flights: Flight[], filters: Partial<Filters>) {
 function breakdown(values: string[]): Breakdown[] {
   const counts = new Map<string, number>();
   for (const value of values) counts.set(value || '未知', (counts.get(value || '未知') || 0) + 1);
+  return rankedBreakdown(counts, values.length);
+}
+
+function rankedBreakdown(counts: Map<string, number>, total: number): Breakdown[] {
   return [...counts]
     .map(([label, count]) => ({
       label,
       count,
-      percent: values.length ? (count / values.length) * 100 : 0,
+      percent: total ? (count / total) * 100 : 0,
     }))
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }
+
+function mainAircraftModel(aircraft: string) {
+  const name = aircraft.trim().replace(/\s+/g, ' ');
+  // Group explicit model prefixes only; keep unrecognized labels instead of guessing from ICAO codes.
+  const airbus = /^Airbus (A\d{3})(?:neo|ceo)?(?=$|[\s-])/i.exec(name);
+  if (airbus) return `Airbus ${airbus[1].toUpperCase()}`;
+  const boeing = /^Boeing B?(\d{3})(?=$|[\s-]|MAX(?:\d{1,2})?(?=$|[\s-]))/i.exec(name);
+  if (boeing) return `Boeing B${boeing[1]}`;
+  const model =
+    /^((?:ATR|Bombardier Dash|De Havilland Dash) \d+|(?:Embraer|COMAC|Bombardier|McDonnell Douglas|Sukhoi|Tupolev|Ilyushin) [A-Z]+[- ]?\d+)(?=$|[\s-])/i.exec(
+      name,
+    );
+  return model?.[1] ?? aircraft.trim();
+}
+
+export function aircraftModelBreakdown(variants: Breakdown[]): Breakdown[] {
+  const counts = new Map<string, number>();
+  let total = 0;
+  for (const { label, count } of variants) {
+    const model = mainAircraftModel(label) || '未知';
+    counts.set(model, (counts.get(model) || 0) + count);
+    total += count;
+  }
+  return rankedBreakdown(counts, total);
+}
+
 export function dashboard(all: Flight[], filters: Partial<Filters>): Dashboard {
   const flights = filterFlights(all, filters);
   const routeMap = new Map<string, Route>();
@@ -70,6 +100,7 @@ export function dashboard(all: Flight[], filters: Partial<Filters>): Dashboard {
     route.distanceKm += f.distanceKm || 0;
   }
   const endpoints = flights.flatMap((f) => [f.originAirport, f.destinationAirport]);
+  const aircraft = breakdown(flights.map((f) => f.aircraft));
   return {
     flights,
     total: all.length,
@@ -95,7 +126,8 @@ export function dashboard(all: Flight[], filters: Partial<Filters>): Dashboard {
             labelEn: a.resolved ? `${a.code} · ${a.name}` : `${f.airline} · ${f.date} (unresolved)`,
           };
         }),
-        aircraft: breakdown(flights.map((f) => f.aircraft)),
+        aircraft,
+        aircraftModel: aircraftModelBreakdown(aircraft),
         alliance: breakdown(flights.map((f) => f.alliance)),
         origin: breakdown(flights.map((f) => f.originAirport.siteId!)).map((b) => {
           const a = endpoints.find((a) => a.siteId === b.label)!;

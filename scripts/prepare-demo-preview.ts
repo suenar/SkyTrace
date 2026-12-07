@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { geoEquirectangular, geoPath } from 'd3-geo';
 import type { FeatureCollection } from 'geojson';
 import { dashboard } from '../shared/analytics';
+import { version } from '../shared/version';
 import { demoFlights } from '../src/demo/api';
 import { routeCurve } from '../src/lib/map-geometry';
 
@@ -97,8 +98,8 @@ const dots = airports
   .join('');
 writeFileSync(
   'docs/demo-preview.svg',
-  `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="760" viewBox="0 0 1280 760" role="img" aria-label="SkyTrace synthetic demo preview"><rect width="1280" height="760" rx="16" fill="#101d24"/><g font-family="Arial,sans-serif"><text x="40" y="56" fill="#d8eee3" font-size="27" font-weight="700">skytrace</text><text x="1240" y="52" text-anchor="end" fill="#9cb4aa" font-size="13">STATIC DEMO · FICTIONAL FLIGHTS</text><path d="M40 80H1240" stroke="#31473f"/>${[
-    ['FLIGHTS', '108'],
+  `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="760" viewBox="0 0 1280 760" role="img" aria-label="SkyTrace synthetic demo preview"><rect width="1280" height="760" rx="16" fill="#101d24"/><g font-family="Arial,sans-serif"><text x="40" y="56" fill="#d8eee3" font-size="27" font-weight="700">skytrace</text><text x="1240" y="52" text-anchor="end" fill="#9cb4aa" font-size="13">v${version} · STATIC DEMO · FICTIONAL FLIGHTS</text><path d="M40 80H1240" stroke="#31473f"/>${[
+    ['FLIGHTS', String(data.summary.totalFlights)],
     ['AIRPORTS', String(airports.length)],
     ['COUNTRIES', String(data.summary.countries)],
     ['ROUTES', String(data.routes.length)],
@@ -109,5 +110,5 @@ writeFileSync(
     )
     .join(
       '',
-    )}<g fill="#203941" stroke="#3b535b" stroke-width=".4">${land}</g><g fill="none" stroke-width="1.2" opacity=".85">${routes}</g>${dots}<text x="40" y="720" fill="#9cb4aa" font-size="12">3D globe · World map · Airport network · Filters · Statistics · 中文 / English</text><text x="1240" y="720" text-anchor="end" fill="#9cb4aa" font-size="11">Natural Earth · Public airport geography</text></g></svg>`,
+    )}<g fill="#203941" stroke="#3b535b" stroke-width=".4">${land}</g><g fill="none" stroke-width="1.2" opacity=".85">${routes}</g>${dots}<text x="40" y="720" fill="#9cb4aa" font-size="12">3D globe · World map · Airport dots · Statistics and flight timeline · 中文 / English</text><text x="1240" y="720" text-anchor="end" fill="#9cb4aa" font-size="11">Natural Earth · Public airport geography</text></g></svg>`,
 );

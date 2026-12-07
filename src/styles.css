@@ -897,7 +897,7 @@ h1 {
   margin-bottom: 8px;
   font-size: 10px;
 }
-.bar-item > div > span {
+.bar-item > div:first-child > span {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1292,13 +1292,111 @@ h1 {
   color: var(--muted);
 }
 .stats-grid {
+  --stats-card-height: 420px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
-  align-items: start;
+}
+.stats-card {
+  position: relative;
+  min-width: 0;
+  height: var(--stats-card-height);
+  border-radius: 9px;
+}
+.stats-surface {
+  position: relative;
+  height: 100%;
+  border-radius: inherit;
+  transition: box-shadow 180ms ease;
+}
+.stats-card[data-dragging] {
+  z-index: 2;
+  background: var(--surface);
+  outline: 1px dashed var(--border);
+}
+.stats-card[data-dragging] .stats-surface {
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.stats-surface > .chart-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.stats-surface > .popular-routes {
+  height: 100%;
+}
+.stats-card .section-heading {
+  min-height: 36px;
+  gap: 6px;
+}
+.stats-card .section-heading h3 {
+  margin-top: 0;
+}
+.stats-card .section-heading .subtle {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+.stats-card[data-stat-card='aircraft'] .section-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.stats-handle {
+  flex: 0 0 36px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-inline-end: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.stats-handle:hover,
+.stats-card[data-dragging] .stats-handle {
+  background: var(--surface);
+  color: var(--accent);
+}
+.stats-card[data-dragging] .stats-handle {
+  cursor: grabbing;
+}
+.breakdown-title,
+.aircraft-grouping {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.aircraft-grouping {
+  gap: 4px;
+}
+.aircraft-grouping button {
+  padding: 6px 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.aircraft-grouping button[aria-pressed='true'] {
+  color: var(--accent);
+  border-bottom-color: currentColor;
+  font-weight: 600;
+}
+.stats-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
 }
 .stats-grid .bars {
-  max-height: 330px;
+  min-height: 0;
   overflow-y: auto;
   padding-right: 4px;
 }
@@ -1337,6 +1435,15 @@ h1 {
   font-size: 15px;
   font-weight: 500;
 }
+.records-toolbar .records-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.records-toolbar .batch-shortcut {
+  display: none;
+}
 .records-toolbar h3 span {
   font-size: 10px;
   color: var(--muted);
@@ -1353,33 +1460,36 @@ h1 {
   align-items: center;
 }
 .search-input {
+  height: 42px;
   display: flex;
   align-items: center;
   border: 1px solid var(--border);
   padding: 0 10px;
-  border-radius: 6px;
+  border-radius: 7px;
   color: var(--muted);
 }
 .search-input input {
+  --field-height: 100%;
   border: 0;
+  background: transparent;
   outline: none;
   font-size: 11px;
   width: 200px;
   padding-left: 8px;
-  min-height: 34px;
 }
 .export-menu {
   position: relative;
   font-size: 11px;
 }
 .export-menu summary {
+  height: 42px;
   cursor: pointer;
   display: flex;
   align-items: center;
   gap: 7px;
   border: 1px solid var(--border);
   padding: 9px 10px;
-  border-radius: 6px;
+  border-radius: 7px;
   list-style: none;
 }
 .export-menu summary::-webkit-details-marker {
@@ -1388,7 +1498,7 @@ h1 {
 .export-menu > div {
   position: absolute;
   right: 0;
-  top: 39px;
+  top: calc(100% + 4px);
   z-index: 4;
   background: var(--paper);
   border: 1px solid var(--border);
@@ -1919,6 +2029,12 @@ td .mono {
   }
 }
 @media (max-width: 980px) {
+  .records-toolbar .records-heading {
+    width: 100%;
+  }
+  .records-toolbar .batch-shortcut {
+    display: inline-flex;
+  }
   .sidebar {
     width: 75px;
     padding: 25px 10px;
@@ -2229,13 +2345,11 @@ td .mono {
     font-size: 35px;
   }
   .stats-grid {
+    --stats-card-height: 350px;
     grid-template-columns: 1fr;
   }
   .chart-card {
     padding: 20px;
-  }
-  .stats-grid .bars {
-    max-height: 260px;
   }
   .data-note {
     font-size: 9px;
@@ -2808,6 +2922,18 @@ td .mono {
 }
 
 @media (max-width: 380px) {
+  .stats-card[data-stat-card='aircraft'] .section-heading {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0;
+  }
+  .stats-card[data-stat-card='aircraft'] .section-heading .subtle {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .stats-card[data-stat-card='aircraft'] .stats-handle {
+    grid-column: 2;
+    grid-row: 1;
+  }
   .topbar {
     gap: 8px;
     padding-inline: 13px;
@@ -2822,8 +2948,8 @@ td .mono {
 /* Shared control metrics keep native date/time fields, selects and buttons aligned on macOS. */
 input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='color']),
 select {
-  height: 42px;
-  min-height: 42px;
+  height: var(--field-height, 42px);
+  min-height: var(--field-height, 42px);
   line-height: 20px;
   box-sizing: border-box;
 }

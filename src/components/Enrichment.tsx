@@ -1,11 +1,12 @@
 import { GuideLink } from './UserGuide';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Check, KeyRound, SearchCheck, Upload } from 'lucide-react';
 import { api } from '../api';
 import { t, translateMessage } from '../i18n';
 import { Modal } from './Modal';
 import type { FlightInput } from '../../shared/types';
 import type {
+  AircraftCandidate,
   EnrichmentProvider,
   EnrichmentField,
   FlightEnrichmentPreview,
@@ -221,6 +222,18 @@ export function ApiSettingsDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
+type EnrichmentResult = {
+  patch: Partial<Record<EnrichmentField, string>>;
+  enrichmentSource: string;
+  saved: boolean;
+};
+
+export function fillableFields(candidate: AircraftCandidate, preview: FlightEnrichmentPreview) {
+  return (Object.keys(candidate.fields) as EnrichmentField[]).filter(
+    (field) => !preview.current[field] && candidate.fields[field],
+  );
+}
+
 export function FlightEnrichmentPanel({
   flight,
   flightId,
@@ -228,11 +241,7 @@ export function FlightEnrichmentPanel({
 }: {
   flight: Partial<FlightInput>;
   flightId?: number;
-  onApplied: (result: {
-    patch: Partial<Record<EnrichmentField, string>>;
-    enrichmentSource: string;
-    saved: boolean;
-  }) => void;
+  onApplied: (result: EnrichmentResult) => void;
 }) {
   const [status, setStatus] = useState<IntegrationStatus>(),
     [settings, setSettings] = useState(false);
@@ -242,15 +251,11 @@ export function FlightEnrichmentPanel({
   const [callsign, setCallsign] = useState(''),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
-  const [preview, setPreview] = useState<FlightEnrichmentPreview>(),
-    [candidateId, setCandidateId] = useState('');
-  const [selectedFields, setSelectedFields] = useState<EnrichmentField[]>([]),
-    [confirmed, setConfirmed] = useState(false);
+  const [preview, setPreview] = useState<FlightEnrichmentPreview>();
   const fingerprint = JSON.stringify(flight);
   useEffect(() => {
     setPreview(undefined);
     setError('');
-    setConfirmed(false);
   }, [fingerprint, provider, callsign]);
   useEffect(() => {
     if (!settings)
@@ -258,19 +263,6 @@ export function FlightEnrichmentPanel({
         .then(setStatus)
         .catch((e) => setError(e.message));
   }, [settings]);
-  function select(id: string, p: FlightEnrichmentPreview) {
-    setCandidateId(id);
-    setConfirmed(false);
-    const c = p.candidates.find((v) => v.id === id);
-    setSelectedFields(
-      c
-        ? (Object.keys(c.fields).filter(
-            (k) => !p.current[k as EnrichmentField] && c.fields[k as EnrichmentField],
-          ) as EnrichmentField[])
-        : [],
-    );
-  }
-  const candidate = preview?.candidates.find((c) => c.id === candidateId);
   return (
     <section className="enrichment-panel">
       <div className="section-heading">
@@ -313,7 +305,6 @@ export function FlightEnrichmentPanel({
             setBusy(true);
             setError('');
             setPreview(undefined);
-            setConfirmed(false);
             try {
               const p = await api<FlightEnrichmentPreview>('/api/flight-enrichment/preview', {
                 method: 'POST',
@@ -324,7 +315,6 @@ export function FlightEnrichmentPanel({
                 }),
               });
               setPreview(p);
-              select(p.candidates.length === 1 ? p.candidates[0].id : '', p);
             } catch (e) {
               setError((e as Error).message);
             } finally {
@@ -346,138 +336,177 @@ export function FlightEnrichmentPanel({
         </p>
       )}
       {preview && (
-        <div className="enrichment-result" role="status">
-          <p>{translateMessage(preview.message)}</p>
-          {preview.remainingCredits !== undefined && (
-            <small>
-              {t('OpenSky 剩余额度')}: {preview.remainingCredits}
-            </small>
-          )}
-          {preview.candidates.map((c) => (
-            <label key={c.id} className="candidate-choice">
-              <input
-                type="radio"
-                name="aircraft-candidate"
-                value={c.id}
-                checked={candidateId === c.id}
-                onChange={() => select(c.id, preview)}
-              />
-              <span>
-                {c.fields.registration || c.details.ICAO24 || c.source} ·{' '}
-                {c.fields.aircraft || t('机型未知')}
-              </span>
-            </label>
-          ))}
-          {candidate && (
-            <>
-              <dl className="aircraft-facts">
-                {Object.entries(candidate.details)
-                  .filter(([, v]) => v)
-                  .map(([k, v]) => (
-                    <div key={k}>
-                      <dt>{t(k)}</dt>
-                      <dd>{v}</dd>
-                    </div>
-                  ))}
-              </dl>
-              <div className="enrichment-comparison">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>{t('字段')}</th>
-                      <th>{t('当前值')}</th>
-                      <th>{t('查询结果')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(Object.entries(candidate.fields) as [EnrichmentField, string][])
-                      .filter(([, v]) => v)
-                      .map(([k, v]) => (
-                        <tr key={k}>
-                          <td>
-                            <label>
-                              <input
-                                type="checkbox"
-                                checked={selectedFields.includes(k)}
-                                disabled={!!preview.current[k]}
-                                onChange={(e) =>
-                                  setSelectedFields((fields) =>
-                                    e.target.checked
-                                      ? [...fields, k]
-                                      : fields.filter((f) => f !== k),
-                                  )
-                                }
-                              />
-                              {t(fieldLabels[k])}
-                            </label>
-                          </td>
-                          <td>
-                            {preview.current[k] || '—'}
-                            {preview.current[k] && <small>{t('保留原值')}</small>}
-                          </td>
-                          <td>{v}</td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
-              {candidate.warnings.map((w) => (
-                <p className="form-note" key={w}>
-                  {translateMessage(w)}
-                </p>
-              ))}
-              {candidate.historicalReview && (
-                <label className="historical-confirm">
-                  <input
-                    type="checkbox"
-                    checked={confirmed}
-                    onChange={(e) => setConfirmed(e.target.checked)}
-                  />
-                  {t('我已核对这些机身资料适用于这次历史飞行。')}
-                </label>
-              )}
-              <button
-                type="button"
-                className="button primary"
-                disabled={
-                  busy || !selectedFields.length || (candidate.historicalReview && !confirmed)
-                }
-                onClick={async () => {
-                  setBusy(true);
-                  setError('');
-                  try {
-                    const result = await api<{
-                      patch: Partial<Record<EnrichmentField, string>>;
-                      enrichmentSource: string;
-                      saved: boolean;
-                    }>('/api/flight-enrichment/apply', {
-                      method: 'POST',
-                      body: JSON.stringify({
-                        token: preview.token,
-                        candidateId,
-                        fields: selectedFields,
-                        historicalConfirmed: confirmed,
-                      }),
-                    });
-                    setPreview(undefined);
-                    onApplied(result);
-                  } catch (e) {
-                    setError((e as Error).message);
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                {flightId ? t('确认补全空缺字段') : t('填入表单空缺字段')}
-              </button>
-              <small className="enrichment-credit">
-                {t('来源')}: {candidate.source} · {preview.queriedAt}
-              </small>
-            </>
-          )}
-        </div>
+        <FlightEnrichmentReview
+          key={preview.token}
+          preview={preview}
+          savedFlight={!!flightId}
+          onApplied={(result) => {
+            setPreview(undefined);
+            onApplied(result);
+          }}
+          onApplying={setBusy}
+        />
       )}
       {settings && <ApiSettingsDialog onClose={() => setSettings(false)} />}
     </section>
+  );
+}
+
+export function FlightEnrichmentReview({
+  preview,
+  savedFlight,
+  onApplied,
+  onApplying,
+}: {
+  preview: FlightEnrichmentPreview;
+  savedFlight: boolean;
+  onApplied: (result: EnrichmentResult) => void;
+  onApplying?: (applying: boolean) => void;
+}) {
+  const candidateGroup = useId();
+  const initial = preview.candidates.length === 1 ? preview.candidates[0] : undefined;
+  const [candidate, setCandidate] = useState(initial);
+  const [selectedFields, setSelectedFields] = useState<EnrichmentField[]>(() =>
+    initial ? fillableFields(initial, preview) : [],
+  );
+  const [confirmed, setConfirmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  function select(next: AircraftCandidate) {
+    setCandidate(next);
+    setConfirmed(false);
+    setSelectedFields(fillableFields(next, preview));
+  }
+  return (
+    <div className="enrichment-result" aria-busy={busy}>
+      {error && (
+        <p className="error" role="alert">
+          {translateMessage(error)}
+        </p>
+      )}
+      <p>{translateMessage(preview.message)}</p>
+      {preview.remainingCredits !== undefined && (
+        <small>
+          {t('OpenSky 剩余额度')}: {preview.remainingCredits}
+        </small>
+      )}
+      {preview.candidates.map((c) => (
+        <label key={c.id} className="candidate-choice">
+          <input
+            type="radio"
+            name={candidateGroup}
+            value={c.id}
+            checked={candidate?.id === c.id}
+            onChange={() => select(c)}
+            disabled={busy}
+          />
+          <span>
+            {c.fields.registration || c.details.ICAO24 || c.source} ·{' '}
+            {c.fields.aircraft || t('机型未知')}
+          </span>
+        </label>
+      ))}
+      {candidate && (
+        <>
+          <dl className="aircraft-facts">
+            {Object.entries(candidate.details)
+              .filter(([, v]) => v)
+              .map(([k, v]) => (
+                <div key={k}>
+                  <dt>{t(k)}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+          </dl>
+          <div className="enrichment-comparison">
+            <table>
+              <thead>
+                <tr>
+                  <th>{t('字段')}</th>
+                  <th>{t('当前值')}</th>
+                  <th>{t('查询结果')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(Object.entries(candidate.fields) as [EnrichmentField, string][])
+                  .filter(([, v]) => v)
+                  .map(([k, v]) => (
+                    <tr key={k}>
+                      <td>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={selectedFields.includes(k)}
+                            disabled={busy || !!preview.current[k]}
+                            onChange={(e) =>
+                              setSelectedFields((fields) =>
+                                e.target.checked ? [...fields, k] : fields.filter((f) => f !== k),
+                              )
+                            }
+                          />
+                          {t(fieldLabels[k])}
+                        </label>
+                      </td>
+                      <td>
+                        {preview.current[k] || '—'}
+                        {preview.current[k] && <small>{t('保留原值')}</small>}
+                      </td>
+                      <td>{v}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+          {candidate.warnings.map((w) => (
+            <p className="form-note" key={w}>
+              {translateMessage(w)}
+            </p>
+          ))}
+          {candidate.historicalReview && (
+            <label className="historical-confirm">
+              <input
+                type="checkbox"
+                checked={confirmed}
+                disabled={busy}
+                onChange={(e) => setConfirmed(e.target.checked)}
+              />
+              {t('我已核对这些机身资料适用于这次历史飞行。')}
+            </label>
+          )}
+          <button
+            type="button"
+            className="button primary"
+            disabled={busy || !selectedFields.length || (candidate.historicalReview && !confirmed)}
+            onClick={async () => {
+              setBusy(true);
+              onApplying?.(true);
+              setError('');
+              try {
+                const result = await api<EnrichmentResult>('/api/flight-enrichment/apply', {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    token: preview.token,
+                    candidateId: candidate.id,
+                    fields: selectedFields,
+                    historicalConfirmed: confirmed,
+                  }),
+                });
+                onApplied(result);
+              } catch (e) {
+                setError((e as Error).message);
+              } finally {
+                setBusy(false);
+                onApplying?.(false);
+              }
+            }}
+          >
+            {t(savedFlight ? '确认补全空缺字段' : '填入表单空缺字段')}
+          </button>
+          <small className="enrichment-credit">
+            {t('来源')}: {candidate.source} · {preview.queriedAt}
+          </small>
+        </>
+      )}
+    </div>
   );
 }

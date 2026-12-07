@@ -244,7 +244,7 @@ export default function FlightMap({
         const controls = instance.controls();
         const radius = instance.getGlobeRadius();
         controls.autoRotate = rotationRef.current;
-        controls.autoRotateSpeed = 0.25;
+        controls.autoRotateSpeed = 0.5;
         // Route heights flatten with the camera; allow city-scale views without entering the surface.
         controls.minDistance = radius * (1 + GLOBE_ALTITUDE / MAX_ZOOM);
         controls.maxDistance = radius * (1 + GLOBE_ALTITUDE / MIN_ZOOM);

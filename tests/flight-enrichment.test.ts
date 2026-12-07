@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { Store } from '../server/database';
+import { batchEnrichmentRecords } from '../shared/enrichment';
 import { createApp } from '../server/app';
 import { IntegrationSettings } from '../server/integration-settings';
 import {
@@ -41,6 +42,25 @@ const aircraft = (registration = 'B-1234') => ({
 const json = (data: unknown, status = 200, headers?: HeadersInit) =>
   new Response(JSON.stringify(data), { status, headers });
 const settings = () => new IntegrationSettings(null, {});
+
+it('lists eligible batch sources for completed flights with empty aircraft fields', () => {
+  const recentDate = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const registered = store.create(sample());
+  const unregistered = store.create({ ...sample(), date: recentDate, registration: '' });
+  const complete = store.create({
+    ...sample(),
+    flightNumber: 'CA1235',
+    aircraft: 'Boeing 737-800',
+  });
+  store.create({ ...sample(), flightNumber: 'CA1236', status: 'planned' });
+  store.create({ ...sample(), flightNumber: 'CA1237', status: 'cancelled' });
+  const options = batchEnrichmentRecords(store.all(), 2);
+  expect(options.map(({ id, providers }) => ({ id, providers }))).toEqual([
+    { id: unregistered.id, providers: ['opensky', 'aerodatabox'] },
+    { id: registered.id, providers: ['adsbdb', 'opensky'] },
+  ]);
+  expect(options.some(({ id }) => id === complete.id)).toBe(false);
+});
 
 it('stores credentials with private permissions, redacts HTTP responses and rejects cross-site changes', async () => {
   const root = mkdtempSync(join(tmpdir(), 'skytrace-settings-'));

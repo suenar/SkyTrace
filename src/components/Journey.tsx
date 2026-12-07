@@ -1,12 +1,5 @@
-import {
-  ArrowRight,
-  ArrowUpRight,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Plane,
-} from 'lucide-react';
-import type { Dashboard, Flight, Route } from '../../shared/types';
+import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Plane } from 'lucide-react';
+import type { Flight } from '../../shared/types';
 import { airlineName, airportName, fmt } from '../api';
 import { getLocale, t } from '../i18n';
 import './Journey.css';
@@ -91,16 +84,17 @@ function TimelineFlight({ flight, onEdit }: { flight: Flight; onEdit?: (flight: 
   );
 }
 
-interface Props {
-  data: Dashboard;
+export function FlightTimeline({
+  flights,
+  page,
+  onPage,
+  onEdit,
+}: {
+  flights: Flight[];
   page: number;
   onPage: (page: number) => void;
-  onRoute: (route: Route) => void;
   onEdit?: (flight: Flight) => void;
-}
-
-export function Journey({ data, page, onPage, onRoute, onEdit }: Props) {
-  const { flights, routes, summary } = data;
+}) {
   const pageCount = Math.max(1, Math.ceil(flights.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const start = (currentPage - 1) * pageSize;
@@ -112,132 +106,46 @@ export function Journey({ data, page, onPage, onRoute, onEdit }: Props) {
     if (group) group.push(flight);
     else timeline.set(month, [flight]);
   }
-  const aircraft = (summary.breakdowns.aircraft || []).filter((item) => item.label !== '未知');
-  const totals = [
-    { label: '飞行次数', value: fmt(summary.totalFlights), unit: '' },
-    {
-      label: '飞行里程',
-      value: `${summary.estimatedDistanceCount ? '≈ ' : ''}${fmt(summary.distanceKm)}`,
-      unit: 'km',
-    },
-    {
-      label: '已记录飞行时长',
-      value: summary.knownDurationCount ? fmt(Math.floor(summary.durationMinutes / 60)) : '—',
-      unit: summary.knownDurationCount ? t`小时 ${summary.durationMinutes % 60} 分` : '',
-    },
-  ];
-
   return (
-    <div className="journey">
-      <section className="journey-overview" aria-label={t('航程概览')}>
-        <dl className="journey-totals">
-          {totals.map(({ label, value, unit }) => (
-            <div key={label}>
-              <dt>{t(label)}</dt>
-              <dd>
-                {value}
-                {unit && (
-                  <>
-                    {' '}
-                    <small>{unit}</small>
-                  </>
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <div className="journey-footprint">
-          <span>{t`${fmt(summary.routes)} 条航线`}</span>
-          <span>{t`${fmt(summary.airports)} 座机场`}</span>
-          <span>{t`${fmt(summary.countries)} 个国家 / 地区`}</span>
-        </div>
-      </section>
-      <div className="journey-grid">
-        <section className="journey-panel">
-          <h2>{t('飞行时间线')}</h2>
-          {timeline.size ? (
-            Array.from(timeline, ([month, group]) => (
-              <div className="journey-month" key={month}>
-                <h3>{monthFormat[getLocale()].format(new Date(`${month}-01T00:00:00Z`))}</h3>
-                {group.map((flight) => (
-                  <TimelineFlight key={flight.id} flight={flight} onEdit={onEdit} />
-                ))}
-              </div>
-            ))
-          ) : (
-            <p className="journey-empty">{t('这个范围内暂无记录')}</p>
-          )}
-          {pageCount > 1 && (
-            <div className="journey-pagination">
-              <button
-                type="button"
-                className="icon-button"
-                aria-label={t('上一页')}
-                disabled={currentPage === 1}
-                onClick={() => onPage(currentPage - 1)}
-              >
-                <ChevronLeft size={17} />
-              </button>
-              <span>
-                {currentPage} / {pageCount}
-              </span>
-              <button
-                type="button"
-                className="icon-button"
-                aria-label={t('下一页')}
-                disabled={currentPage === pageCount}
-                onClick={() => onPage(currentPage + 1)}
-              >
-                <ChevronRight size={17} />
-              </button>
-            </div>
-          )}
-        </section>
-        <div className="journey-aside">
-          <section className="journey-panel">
-            <h2>{t('高频航线')}</h2>
-            {routes.slice(0, 5).map((route) => (
-              <button
-                key={route.key}
-                type="button"
-                className="journey-route"
-                onClick={() => onRoute(route)}
-                title={t('在地图上查看航线')}
-              >
-                <span>
-                  <strong>
-                    {route.origin.code}
-                    <ArrowRight aria-hidden="true" size={14} />
-                    {route.destination.code}
-                  </strong>
-                  <small>
-                    {airportName(route.origin)} → {airportName(route.destination)}
-                  </small>
-                </span>
-                <span>
-                  {t`${fmt(route.count)} 次飞行`} <ArrowUpRight aria-hidden="true" size={14} />
-                </span>
-              </button>
+    <section className="journey-panel">
+      <h2>{t('飞行时间线')}</h2>
+      {timeline.size ? (
+        Array.from(timeline, ([month, group]) => (
+          <div className="journey-month" key={month}>
+            <h3>{monthFormat[getLocale()].format(new Date(`${month}-01T00:00:00Z`))}</h3>
+            {group.map((flight) => (
+              <TimelineFlight key={flight.id} flight={flight} onEdit={onEdit} />
             ))}
-            {!routes.length && <p className="journey-empty">{t('暂无航线')}</p>}
-          </section>
-          <section className="journey-panel">
-            <h2>{t('已登记机型')}</h2>
-            {aircraft.slice(0, 5).map(({ label, count, percent }) => (
-              <div className="journey-aircraft" key={label}>
-                <div>
-                  <span>{label}</span>
-                  <small>{t`${fmt(count)} 次飞行`}</small>
-                </div>
-                <div className="journey-aircraft-track" aria-hidden="true">
-                  <span style={{ width: `${percent}%` }} />
-                </div>
-              </div>
-            ))}
-            {!aircraft.length && <p className="journey-empty">{t('暂无机型记录')}</p>}
-          </section>
+          </div>
+        ))
+      ) : (
+        <p className="journey-empty">{t('这个范围内暂无记录')}</p>
+      )}
+      {pageCount > 1 && (
+        <div className="journey-pagination">
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={t('上一页')}
+            disabled={currentPage === 1}
+            onClick={() => onPage(currentPage - 1)}
+          >
+            <ChevronLeft size={17} />
+          </button>
+          <span>
+            {currentPage} / {pageCount}
+          </span>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={t('下一页')}
+            disabled={currentPage === pageCount}
+            onClick={() => onPage(currentPage + 1)}
+          >
+            <ChevronRight size={17} />
+          </button>
         </div>
-      </div>
-    </div>
+      )}
+    </section>
   );
 }

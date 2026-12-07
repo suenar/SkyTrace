@@ -1,6 +1,9 @@
+import { useMemo, useState, type ReactNode } from 'react';
 import { t, getLocale } from '../i18n';
 import {
+  ArrowRight,
   ArrowUpRight,
+  Menu,
   Plane,
   MapPin,
   Globe2,
@@ -8,8 +11,11 @@ import {
   Clock,
   Compass,
 } from 'lucide-react';
-import type { Summary } from '../../shared/types';
-import { fmt } from '../api';
+import type { Breakdown, Route, Summary } from '../../shared/types';
+import { aircraftModelBreakdown } from '../../shared/analytics';
+import { airportName, fmt } from '../api';
+import { readPreference, savePreference } from '../lib/environment';
+import { useStatisticsOrder } from '../lib/use-statistics-order';
 export function Metrics({ summary: s }: { summary: Summary }) {
   return (
     <div className="metrics">
@@ -58,7 +64,7 @@ export function Metrics({ summary: s }: { summary: Summary }) {
     </div>
   );
 }
-const titles: Record<string, string> = {
+const breakdownTitles = {
   airline: '航空公司',
   aircraft: '机型',
   alliance: '航空联盟',
@@ -67,79 +73,167 @@ const titles: Record<string, string> = {
   country: '目的地国家 / 地区',
   continent: '目的地大洲',
 };
-const breakdownColors = [
-  'var(--accent)',
-  'color-mix(in srgb, var(--accent) 74%, var(--surface))',
-  'color-mix(in srgb, var(--accent) 54%, var(--surface))',
-  'color-mix(in srgb, var(--accent) 40%, var(--surface))',
-  'color-mix(in srgb, var(--accent) 32%, var(--surface))',
-];
+const cardTitles = { ...breakdownTitles, routes: '高频航线' };
+type Card = keyof typeof cardTitles;
+const defaultOrder = Object.keys(cardTitles) as Card[];
+const aircraftModeKey = 'skytrace.statistics.aircraftMode';
+
+function barColor(index: number, count: number) {
+  const accent = count > 1 ? 100 - (index / (count - 1)) * 60 : 100;
+  return `color-mix(in oklab, var(--accent) ${accent}%, var(--surface))`;
+}
+
 export function BreakdownChart({
   summary,
   dimension,
   compact = false,
+  detail,
+  action,
 }: {
   summary: Summary;
-  dimension: string;
+  dimension: keyof typeof breakdownTitles;
   compact?: boolean;
+  detail?: { mode: 'model' | 'variant'; values: Breakdown[]; control: ReactNode };
+  action?: ReactNode;
 }) {
-  const values = summary.breakdowns[dimension] || [];
+  const values = detail?.values ?? summary.breakdowns[dimension] ?? [];
   const displayed = compact ? values.slice(0, 5) : values;
   return (
     <article className={`chart-card ${compact ? 'compact' : ''}`}>
       <div className="section-heading">
-        <div>
-          <h3>{t(titles[dimension])}</h3>
+        <div className="breakdown-title">
+          <h3>{t(breakdownTitles[dimension])}</h3>
+          {detail?.control}
         </div>
         <span className="subtle">
           {values.length}
           {t(' 类')}
         </span>
+        {action}
       </div>
-      {!values.length ? (
-        <p className="empty-chart">{t('这个范围内暂无记录')}</p>
-      ) : (
-        <div className="bars">
-          {displayed.map((v, i) => (
-            <div
-              className="bar-item"
-              key={getLocale() === 'en' && v.labelEn ? v.labelEn : t(v.label)}
-            >
-              <div>
-                <span>
-                  <i
-                    style={{
-                      background: breakdownColors[i % breakdownColors.length],
-                    }}
-                  />
-                  {getLocale() === 'en' && v.labelEn ? v.labelEn : t(v.label)}
-                </span>
-                <small>
-                  {v.count} <b>·</b> {v.percent.toFixed(1)}%
-                </small>
+      {compact && !values.length && <p className="empty-chart">{t('这个范围内暂无记录')}</p>}
+      {!!values.length && (
+        <div className="bars" key={detail?.mode}>
+          {displayed.map((v, i) => {
+            const label = getLocale() === 'en' && v.labelEn ? v.labelEn : t(v.label);
+            const color = barColor(i, displayed.length);
+            return (
+              <div className="bar-item" key={v.key ?? v.label}>
+                <div>
+                  <span>
+                    <i style={{ background: color }} />
+                    {label}
+                  </span>
+                  <small>
+                    {v.count} <b>·</b> {v.percent.toFixed(1)}%
+                  </small>
+                </div>
+                <div className="bar-track">
+                  <span style={{ width: `${v.percent}%`, background: color }} />
+                </div>
               </div>
-              <div className="bar-track">
-                <span
-                  style={{
-                    width: `${v.percent}%`,
-                    background: breakdownColors[i % breakdownColors.length],
-                  }}
-                />
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </article>
   );
 }
+
+export function PopularRoutes({
+  routes,
+  onRoute,
+  selected = [],
+  limit = 4,
+  action,
+}: {
+  routes: Route[];
+  onRoute: (route: Route, additive: boolean) => void;
+  selected?: string[];
+  limit?: number;
+  action?: ReactNode;
+}) {
+  return (
+    <article className="popular-routes">
+      <div className="section-heading">
+        <div>
+          <h3>{t('高频航线')}</h3>
+        </div>
+        {action ?? <ArrowUpRight size={18} />}
+      </div>
+      {routes.slice(0, limit).map((r, i) => (
+        <button
+          key={r.key}
+          className={selected.includes(r.key) ? 'selected' : ''}
+          onClick={(e) => onRoute(r, e.metaKey || e.ctrlKey)}
+        >
+          <span className="rank">0{i + 1}</span>
+          <span className="route-label">
+            <b>
+              {r.origin.code}
+              <ArrowRight size={13} />
+              {r.destination.code}
+            </b>
+            <small>
+              {airportName(r.origin)} · {airportName(r.destination)}
+            </small>
+          </span>
+          <strong>
+            {r.count}
+            <small>{t(' 次')}</small>
+          </strong>
+        </button>
+      ))}
+      {!routes.length && <p className="empty-chart">{t('暂无航线')}</p>}
+    </article>
+  );
+}
+
 export function Statistics({
   summary: s,
   onYear,
+  routes,
+  onRoute,
 }: {
   summary: Summary;
   onYear: (year: string) => void;
+  routes: Route[];
+  onRoute: (route: Route) => void;
 }) {
+  const [aircraftMode, setAircraftMode] = useState<'model' | 'variant'>(() =>
+    readPreference(aircraftModeKey) === 'variant' ? 'variant' : 'model',
+  );
+  const [announcement, setAnnouncement] = useState('');
+  const { grid, order, dragHandlers, handleKey } = useStatisticsOrder(
+    defaultOrder,
+    (card, position) => setAnnouncement(t`${t(cardTitles[card])}已移至第 ${position + 1} 位`),
+  );
+  // Older local services only send the variant breakdown. It contains all the counts we need.
+  const mainModels = useMemo(
+    () => s.breakdowns.aircraftModel ?? aircraftModelBreakdown(s.breakdowns.aircraft ?? []),
+    [s.breakdowns],
+  );
+  const aircraftDetail = {
+    mode: aircraftMode,
+    values: aircraftMode === 'model' ? mainModels : (s.breakdowns.aircraft ?? []),
+    control: (
+      <div className="aircraft-grouping" role="group" aria-label={t('机型统计方式')}>
+        {(['model', 'variant'] as const).map((mode) => (
+          <button
+            key={mode}
+            type="button"
+            aria-pressed={aircraftMode === mode}
+            onClick={() => {
+              setAircraftMode(mode);
+              savePreference(aircraftModeKey, mode);
+            }}
+          >
+            {t(mode === 'model' ? '主型号' : '子型号')}
+          </button>
+        ))}
+      </div>
+    ),
+  };
   const maximum = Math.max(...s.years.map((v) => v.count), 1);
   return (
     <>
@@ -178,10 +272,41 @@ export function Statistics({
           </p>
         </article>
       </div>
-      <div className="stats-grid">
-        {Object.keys(titles).map((key) => (
-          <BreakdownChart key={key} summary={s} dimension={key} />
-        ))}
+      <div className="stats-grid" ref={grid} {...dragHandlers}>
+        {order.map((card) => {
+          const handle = (
+            <button
+              type="button"
+              className="stats-handle"
+              aria-label={t`调整${t(cardTitles[card])}的位置`}
+              title={t('拖动或使用方向键调整位置')}
+              onKeyDown={(event) => {
+                if (handleKey(card, event.key)) event.preventDefault();
+              }}
+            >
+              <Menu size={16} aria-hidden="true" />
+            </button>
+          );
+          return (
+            <div className="stats-card" key={card} data-stat-card={card}>
+              <div className="stats-surface">
+                {card === 'routes' ? (
+                  <PopularRoutes routes={routes} onRoute={onRoute} limit={5} action={handle} />
+                ) : (
+                  <BreakdownChart
+                    summary={s}
+                    dimension={card}
+                    detail={card === 'aircraft' ? aircraftDetail : undefined}
+                    action={handle}
+                  />
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="stats-announcement" role="status">
+        {announcement}
       </div>
       <p className="data-note">
         <Compass size={15} />

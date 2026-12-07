@@ -1,77 +1,6 @@
-.journey {
-  display: grid;
-  gap: 18px;
-}
-
-.journey-overview {
-  padding: 28px clamp(18px, 3vw, 38px) 20px;
-  border-radius: 14px;
-  background: linear-gradient(110deg, var(--accent-hero-start), var(--accent-hero-end));
-  color: var(--accent-hero-text);
-}
-
-.journey-totals,
-.journey-flight-detail dl {
-  margin: 0;
-}
-
-.journey-totals {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(12px, 2.5vw, 32px);
-}
-
-.journey-totals > div + div {
-  border-inline-start: 1px solid var(--accent-hero-line);
-  padding-inline-start: clamp(12px, 2.5vw, 32px);
-}
-
-.journey-totals dt,
-.journey-footprint {
-  color: var(--accent-hero-muted);
-  font-size: 13px;
-}
-
-.journey-totals dd {
-  margin: 4px 0 0;
-  font-size: clamp(22px, 4vw, 46px);
-  font-weight: 650;
-  letter-spacing: -0.04em;
-  line-height: 1.05;
-  font-variant-numeric: tabular-nums;
-}
-
-.journey-totals dd small {
-  font-size: 0.36em;
-  font-weight: 550;
-  letter-spacing: 0;
-  white-space: nowrap;
-}
-
-.journey-footprint {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 24px;
-  margin-top: 22px;
-  padding-top: 14px;
-  border-top: 1px solid var(--accent-hero-line);
-}
-
-.journey-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 18px;
-}
-
-.journey-aside {
-  display: grid;
-  min-width: 0;
-  gap: 18px;
-}
-
 .journey-panel {
   min-width: 0;
+  margin-top: 20px;
   padding: 20px;
   background: var(--paper);
   border: 1px solid var(--border);
@@ -95,8 +24,7 @@
   margin-top: 10px;
 }
 
-.journey-flight + .journey-flight,
-.journey-route + .journey-route {
+.journey-flight + .journey-flight {
   border-top: 1px solid var(--border);
 }
 
@@ -114,8 +42,7 @@
   display: none;
 }
 
-.journey-flight summary:hover,
-.journey-route:hover {
+.journey-flight summary:hover {
   background: var(--surface);
 }
 
@@ -133,8 +60,7 @@
 }
 
 .journey-leg > svg,
-.journey-disclosure,
-.journey-route svg {
+.journey-disclosure {
   color: var(--accent);
 }
 
@@ -147,8 +73,7 @@
   font-size: 13px;
 }
 
-.journey-flight summary small,
-.journey-route small {
+.journey-flight summary small {
   display: block;
   overflow: hidden;
   margin-top: 3px;
@@ -169,6 +94,7 @@
 
 .journey-flight-detail dl {
   display: grid;
+  margin: 0;
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: 12px 10px;
   font-size: 13px;
@@ -189,65 +115,6 @@
   margin-top: 12px;
 }
 
-.journey-route {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  padding: 11px 4px;
-  text-align: start;
-  background: none;
-  border: 0;
-}
-
-.journey-route > span:first-child {
-  min-width: 0;
-}
-
-.journey-route strong,
-.journey-route > span:last-child {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.journey-route > span:last-child,
-.journey-empty,
-.journey-pagination {
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-.journey-aircraft + .journey-aircraft {
-  margin-top: 14px;
-}
-
-.journey-aircraft > div:first-child {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 6px;
-  font-size: 13px;
-}
-
-.journey-aircraft small {
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.journey-aircraft-track {
-  background: var(--surface);
-  border-radius: 4px;
-}
-
-.journey-aircraft-track > span {
-  display: block;
-  height: 4px;
-  border-radius: inherit;
-  background: var(--accent);
-}
-
 .journey-pagination {
   display: flex;
   justify-content: flex-end;
@@ -256,34 +123,9 @@
   margin-top: 14px;
 }
 
-@media (max-width: 1000px) {
-  .journey-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 550px) {
   .journey-panel {
     padding: 14px;
-  }
-
-  .journey-totals {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.25fr) minmax(0, 1fr);
-    gap: 8px;
-  }
-
-  .journey-totals dt {
-    font-size: 11px;
-  }
-
-  .journey-totals dd {
-    overflow-wrap: anywhere;
-  }
-
-  .journey-totals dd small {
-    display: block;
-    margin-top: 3px;
-    font-size: 11px;
   }
 
   .journey-flight summary {

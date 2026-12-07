@@ -9,6 +9,7 @@ import { countryName, continentNames } from './catalog';
 import { commitImport, exportFlights, previewImport } from './import-export';
 import { ConflictError, NotFoundError, ValidationError } from './validation';
 import type { ImportPreview } from '../shared/types';
+import { version } from '../shared/version';
 import { enrichmentStatus, enrichPreview } from './enrichment';
 import { FlightEnrichment } from './flight-enrichment';
 import { IntegrationSettings } from './integration-settings';
@@ -51,7 +52,7 @@ export function createApp(
     storage: multer.memoryStorage(),
     limits: { fileSize: 10 * 1024 * 1024, files: 1 },
   });
-  app.get('/api/health', (_req, res) => res.json({ ok: true, version: '0.3.0' }));
+  app.get('/api/health', (_req, res) => res.json({ ok: true, version }));
   if (service) {
     const bearer = Buffer.from(`Bearer ${service.token}`);
     app.use('/api/local-service', (req, res, next) => {

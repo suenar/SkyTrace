@@ -12,7 +12,7 @@ Use **Language / 语言** at the top right. Your browser remembers your language
 
 Use the sun/moon button at the top right for day or night mode. Use the adjacent **Theme color** button to choose Pine, Ocean, Plum or Amber for text, frames, backgrounds and maps. The browser saves both preferences. **User guide** in the sidebar opens this manual with chapter navigation. Context links in forms open the relevant chapter in a new tab, keeping your draft intact.
 
-Double-click the generated `dist-demo/SkyTrace-demo.html` to browse fictional journeys, maps, statistics and records offline. Use the full local application for importing, editing, exporting and configuring APIs.
+Double-click the generated `dist-demo/SkyTrace-demo.html` to browse fictional maps, statistics, flight timelines and records offline. Use the full local application for importing, editing, exporting and configuring APIs.
 
 Your records are in the local SQLite database. The application has no user accounts or remote synchronization. Keep the server bound to localhost.
 
@@ -45,11 +45,11 @@ Enter an airline's two-character code or supported company name. The interface u
 
 ## Maps and filters
 
-The atlas, Journey, Statistics and Flight journal share filters. Completed flights are shown by default. Change status to see planned or cancelled flights. Destination country / continent filters refer to the arrival airport.
+The atlas, Statistics and Flight journal share filters. Completed flights are shown by default. Change status to see planned or cancelled flights. Destination country / continent filters refer to the arrival airport.
 
 | View / control | Operation |
 |---|---|
-| 3D globe | Drag to rotate; scroll to zoom. Plain and static satellite basemaps. |
+| 3D globe | Drag to rotate and scroll to zoom. Press Play to start automatic rotation or Pause to stop it. Plain and static satellite basemaps. |
 | World map | Drag in any direction; scroll to zoom around the pointer. Longitude wraps across the date line. |
 | Airport network | Click a curved connection to inspect its flights. |
 | Airport dots | Zoom with the wheel or +/−. Land dots keep the same on-screen size and spacing as the view adds or removes points. Drag after zooming in, use Reset to fit the world, or select an airport to see its routes and flights. |
@@ -77,13 +77,19 @@ Country/state borders use full Natural Earth 1:10-million geometry without the e
 
 ## Statistics and editing
 
-Open **Journey** for a month-by-month timeline and totals for your selected flights. Expand a flight to view its saved aircraft details and local times. Choose a popular route to open it on the atlas. Aircraft counts use the recorded type. Flights with missing aircraft types still count toward the flight total.
+The bottom of **Statistics** shows the selected flights by month. Expand a flight to view its aircraft details and local times. Choose a route in the **Popular routes** card to view its flights on the atlas.
 
 Statistics show flight count, distance, known flight duration, physical airport sites, countries/regions and continents. Category percentages use the number of filtered flights; country and continent categories use destinations, while footprint totals use both endpoints. Unknown values remain in the denominator. Click a year to filter it.
+
+Category bars shade from the theme color across each chart. Annual bars use one color. Category cards have the same height, and long lists scroll inside the card. Use **Main model** or **Variant** beside the aircraft heading to update the list and category count. **Main model** groups Boeing B737 MAX8 under Boeing B737 and keeps unrecognized names as entered. **Variant** counts the full aircraft names from the records.
+
+Annual flights and total flight time stay at the top. Drag a three-line handle to reorder the category cards below. The other cards shift as you drag. Hold the pointer near the top or bottom of the screen to scroll the page during a drag. You can also focus the handle and press the arrow keys. The browser saves the card order and aircraft view.
 
 Open **Flight journal** or a recent-flight card to edit. The journal offers search, pagination and per-row edit/delete. Saving an existing flight keeps the current page. If the edit removes that page from the filtered results, the journal shows the last available page. Deletion requires confirmation. Restore a deleted flight by importing it again if you retained the source file.
 
 ## API settings and existing-record verification
+
+Open **Data management → Batch flight lookup** and choose a provider to look for missing aircraft types and registrations across all completed flights. On narrow screens, open the same tool from **Flight journal**. Start the batch once, then review each candidate and confirm the fields to save. Skip a record, retry it, or end the batch at any point. A lookup error pauses the batch on that record. Ending the batch preserves updates you already confirmed.
 
 1. Open **Flight journal → API settings**. Load OpenSky's downloaded credential JSON or enter Client ID / Client Secret, then save. Do not enter your login username/password. **Test saved OpenSky credentials** tests the saved credentials only.
 2. Enter your AeroDataBox RapidAPI key and plan history window if needed. Saving takes effect without restart, including import previews. Blank inputs keep saved credentials; removal buttons clear the local provider configuration. adsbdb needs no key.
