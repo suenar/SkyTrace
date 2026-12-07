@@ -27,6 +27,7 @@ Use `pnpm dev` for foreground development and `pnpm build` to refresh the produc
 ## Features
 
 - CRUD with validation and a database unique key: **departure local date + flight number + origin IATA + destination IATA**.
+- The flight journal stays on your current page when you save edits to an existing flight.
 - CSV / XLS / XLSX import preview, duplicate skipping, row errors, invalid-ticket exclusion, filtered export and templates. `test/sample.csv` contains synthetic records.
 - IATA / ICAO / multilingual airport aliases, historical airport snapshots, and separate physical sites for relocations.
 - Historical airline identities: two-character IATA assignments have date intervals; company IDs remain distinct when a code is reused. Unknown or ambiguous assignments stay unresolved.

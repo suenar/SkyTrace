@@ -81,7 +81,7 @@ Open **Journey** for a month-by-month timeline and totals for your selected flig
 
 Statistics show flight count, distance, known flight duration, physical airport sites, countries/regions and continents. Category percentages use the number of filtered flights; country and continent categories use destinations, while footprint totals use both endpoints. Unknown values remain in the denominator. Click a year to filter it.
 
-Open **Flight journal** or a recent-flight card to edit. The journal offers search, pagination and per-row edit/delete. Deletion requires confirmation. Restore a deleted flight by importing it again if you retained the source file.
+Open **Flight journal** or a recent-flight card to edit. The journal offers search, pagination and per-row edit/delete. Saving an existing flight keeps the current page. If the edit removes that page from the filtered results, the journal shows the last available page. Deletion requires confirmation. Restore a deleted flight by importing it again if you retained the source file.
 
 ## API settings and existing-record verification
 

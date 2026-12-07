@@ -59,6 +59,9 @@ const tabs = [
   { id: 'stats', label: '飞行统计', en: 'Statistics', Icon: BarChart3 },
   { id: 'records', label: '飞行记录', en: 'Flight journal', Icon: BookOpen },
 ] as const;
+const recordsPageSize = 20;
+const recordsPageCount = (count: number) => Math.max(1, Math.ceil(count / recordsPageSize));
+
 export default function App() {
   const { locale, setLocale } = useLocale();
   useEffect(() => {
@@ -119,6 +122,11 @@ export default function App() {
   const request = useRef(0);
   const params = new URLSearchParams(Object.entries(filters).filter(([, v]) => v));
   const query = params.toString();
+  const totalRecordPages = recordsPageCount(data?.flights.length ?? 0);
+  const recordPageStart = (page - 1) * recordsPageSize;
+  const pageFlights = data?.flights.slice(recordPageStart, recordPageStart + recordsPageSize) ?? [];
+  // Filter changes start a new result set. Refreshing an edit keeps the current page.
+  useEffect(() => setPage(1), [query]);
   useEffect(() => {
     const controller = new AbortController();
     api<Options>('/api/options', { signal: controller.signal })
@@ -137,6 +145,7 @@ export default function App() {
       .then((result) => {
         if (request.current === id) {
           setData(result);
+          setPage((current) => Math.min(current, recordsPageCount(result.flights.length)));
           setSelectedRoutes([]);
         }
       })
@@ -146,7 +155,6 @@ export default function App() {
       .finally(() => {
         if (request.current === id) setLoading(false);
       });
-    setPage(1);
     setJourneyPage(1);
     return () => controller.abort();
   }, [query, revision]);
@@ -161,9 +169,10 @@ export default function App() {
   }, [toast]);
   const setFilter = (key: keyof Filters, value: string) =>
     setFilters((f) => ({ ...f, [key]: value }));
-  const refresh = (message = '记录已保存') => {
+  const refresh = (message = '记录已保存', { preservePage = false } = {}) => {
     setDialog(null);
     setEditing(undefined);
+    if (!preservePage) setPage(1);
     setRevision((v) => v + 1);
     setToast(message);
   };
@@ -748,7 +757,7 @@ export default function App() {
                             </tr>
                           </thead>
                           <tbody>
-                            {data.flights.slice((page - 1) * 20, page * 20).map((f) => (
+                            {pageFlights.map((f) => (
                               <tr key={f.id}>
                                 <td>
                                   <b>{f.date}</b>
@@ -852,11 +861,11 @@ export default function App() {
                             <ChevronLeft size={16} />
                           </button>
                           <span>
-                            {page} / {Math.max(1, Math.ceil(data.flights.length / 20))}
+                            {page} / {totalRecordPages}
                           </span>
                           <button
                             aria-label={t('下一页')}
-                            disabled={page >= Math.ceil(data.flights.length / 20)}
+                            disabled={page >= totalRecordPages}
                             onClick={() => setPage((p) => p + 1)}
                           >
                             <ChevronRight size={16} />
@@ -891,7 +900,11 @@ export default function App() {
         </main>
       </div>
       {!isDemo && dialog === 'flight' && (
-        <FlightForm flight={editing} onClose={() => setDialog(null)} onSaved={() => refresh()} />
+        <FlightForm
+          flight={editing}
+          onClose={() => setDialog(null)}
+          onSaved={() => refresh(undefined, { preservePage: !!editing })}
+        />
       )}
       {!isDemo && dialog === 'import' && (
         <ImportDialog onClose={() => setDialog(null)} onSaved={refresh} />
@@ -911,7 +924,7 @@ export default function App() {
             flightId={reviewing.id}
             onApplied={() => {
               setReviewing(undefined);
-              refresh(t('空缺字段已补全'));
+              refresh(t('空缺字段已补全'), { preservePage: true });
             }}
           />
         </Modal>
